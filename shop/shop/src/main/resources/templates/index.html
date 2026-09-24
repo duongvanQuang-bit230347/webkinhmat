@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EYEWEAR - Kính mắt chính hãng</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <style>
+        :root {
+            --primary: #0f172a;
+            --primary-accent: #f43f5e;
+            --primary-gradient: linear-gradient(135deg, #f43f5e 0%, #e11d48 100%);
+            --surface: #ffffff;
+            --bg-subtle: #f8fafc;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --radius-md: 16px;
+            --radius-pill: 9999px;
+            --shadow-card: 0 10px 25px -5px rgba(15, 23, 42, 0.05), 0 8px 10px -6px rgba(15, 23, 42, 0.02);
+            --shadow-hover: 0 20px 30px -10px rgba(15, 23, 42, 0.12);
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--bg-subtle);
+            color: var(--text-main);
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Topbar */
+        .topbar-promo {
+            background: var(--primary-gradient);
+            color: #fff;
+            font-weight: 700;
+            font-size: 0.78rem;
+            padding: 8px 0;
+            text-align: center;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+        }
+        .topbar-black {
+            background-color: #0b0f19;
+            color: #94a3b8;
+            padding: 6px 0;
+            font-size: 0.8rem;
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+        }
+        .topbar-black a {
+            color: #cbd5e1;
+            margin-right: 18px;
+            transition: color 0.2s;
+            text-decoration: none;
+        }
+        .topbar-black a:hover { color: #fff; }
+
+        /* Navbar Glassmorphism */
+        .navbar {
+            padding: 18px 0;
+            background: rgba(255, 255, 255, 0.88);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-bottom: 1px solid rgba(226, 232, 240, 0.8);
+            transition: all 0.3s;
+        }
+        .navbar-brand {
+            font-size: 1.6rem;
+            font-weight: 800;
+            color: var(--primary);
+            letter-spacing: 2px;
+            text-align: center;
+            text-decoration: none;
+            display: inline-flex;
+            flex-direction: column;
+            align-items: center;
+            line-height: 1.1;
+        }
+        .navbar-brand i { color: var(--primary-accent); font-size: 1.4rem; }
+        .nav-link {
+            color: var(--text-main);
+            font-weight: 600;
+            font-size: 0.88rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            padding: 10px 16px !important;
+            border-radius: var(--radius-pill);
+            transition: all 0.25s ease;
+        }
+        .nav-link:hover {
+            color: var(--primary-accent);
+            background: rgba(244, 63, 94, 0.06);
+        }
+
+        .icon-menu {
+            font-size: 1.15rem;
+            color: var(--text-main);
+            margin-left: 18px;
+            position: relative;
+            width: 42px;
+            height: 42px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            transition: all 0.25s ease;
+            text-decoration: none;
+        }
+        .icon-menu:hover {
+            color: var(--primary-accent);
+            border-color: var(--primary-accent);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(244, 63, 94, 0.15);
+        }
+        .cart-badge {
+            position: absolute;
+            top: -4px;
+            right: -4px;
+            background: var(--primary-gradient);
+            color: #fff;
+            font-size: 0.65rem;
+            font-weight: 800;
+            padding: 3px 6px;
+            border-radius: var(--radius-pill);
+            box-shadow: 0 2px 6px rgba(225, 29, 72, 0.4);
+        }
+
+        /* Hero Banner Slideshow */
+        .hero-container {
+            position: relative;
+            border-radius: 24px;
+            overflow: hidden;
+            margin: 25px auto;
+            max-width: 1320px;
+            box-shadow: 0 25px 40px -15px rgba(15, 23, 42, 0.15);
+        }
+        .hero-banner {
+            width: 100%;
+            height: 520px;
+            object-fit: cover;
+            filter: brightness(0.75); /* Làm tối ảnh để chữ nổi bật hơn */
+        }
+        .hero-overlay {
+            position: absolute;
+            bottom: 60px;
+            left: 60px;
+            color: #fff;
+            max-width: 580px;
+            z-index: 10;
+        }
+        .hero-tag {
+            display: inline-block;
+            background: var(--primary-gradient);
+            color: #fff;
+            font-weight: 700;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            padding: 6px 14px;
+            border-radius: var(--radius-pill);
+            margin-bottom: 15px;
+        }
+        .hero-title {
+            font-size: 3.2rem;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            line-height: 1.15;
+            margin-bottom: 15px;
+            text-shadow: 0 4px 10px rgba(0,0,0,0.3);
+        }
+
+        /* Section */
+        .section-header { text-align: center; margin: 60px 0 40px; }
+        .section-badge {
+            color: var(--primary-accent);
+            font-weight: 700;
+            text-transform: uppercase;
+            font-size: 0.82rem;
+            letter-spacing: 2px;
+            margin-bottom: 8px;
+            display: block;
+        }
+        .section-title {
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            font-size: 2.2rem;
+            color: var(--primary);
+        }
+
+        /* CSS Animation (Khắc phục lỗi AOS) */
+        @keyframes fadeInUpCustom {
+            from { opacity: 0; transform: translateY(40px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .fade-in-up {
+            animation: fadeInUpCustom 0.6s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+            opacity: 0;
+        }
+
+        /* Product Card Canva Style */
+        .product-card {
+            background: var(--surface);
+            border-radius: var(--radius-md);
+            padding: 16px;
+            border: 1px solid #edf2f7;
+            box-shadow: var(--shadow-card);
+            transition: all 0.35s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+        }
+        .product-card:hover {
+            transform: translateY(-8px);
+            box-shadow: var(--shadow-hover);
+            border-color: #cbd5e1;
+        }
+        .product-img-wrapper {
+            position: relative;
+            background: #f1f5f9;
+            border-radius: 12px;
+            height: 250px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            cursor: pointer;
+        }
+        .product-img {
+            max-width: 85%;
+            max-height: 200px;
+            object-fit: contain;
+            mix-blend-mode: multiply;
+            transition: transform 0.4s ease;
+        }
+        .product-card:hover .product-img { transform: scale(1.08); }
+        .product-info { padding: 16px 4px 4px; flex-grow: 1; display: flex; flex-direction: column; }
+        .product-title {
+            font-size: 1.05rem;
+            font-weight: 700;
+            color: var(--text-main);
+            margin-bottom: 8px;
+            line-height: 1.35;
+        }
+        .product-price {
+            font-size: 1.2rem;
+            font-weight: 800;
+            color: var(--primary-accent);
+            margin-bottom: 16px;
+        }
+
+        .btn-buy {
+            background: var(--primary);
+            color: #fff;
+            border: none;
+            padding: 12px 18px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            border-radius: 12px;
+            width: 100%;
+            transition: all 0.25s ease;
+            margin-top: auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+        .btn-buy:hover {
+            background: var(--primary-gradient);
+            box-shadow: 0 8px 18px rgba(225, 29, 72, 0.3);
+            color: #fff;
+            transform: translateY(-2px);
+        }
+
+        footer {
+            background: #0b0f19;
+            color: #94a3b8;
+            padding: 60px 0 30px;
+            margin-top: 80px;
+            border-top: 1px solid rgba(255,255,255,0.08);
+        }
+    </style>
+</head>
+<body>
+
+<div class="topbar-promo">✨ ƯU ĐÃI ĐẶC BIỆT: TỪ 350K - TẶNG GỌNG KÍNH THỜI TRANG</div>
+<div class="topbar-black">
+    <div class="container d-flex justify-content-between align-items-center">
+        <div><i class="fas fa-phone-alt me-2 text-danger"></i> Hotline tư vấn: <strong>1900 3116</strong></div>
+        <div>
+            <a href="#"><i class="fab fa-facebook-f"></i></a>
+            <a href="#"><i class="fab fa-instagram"></i></a>
+            <a href="#"><i class="fab fa-tiktok"></i></a>
+        </div>
+    </div>
+</div>
+
+<nav class="navbar navbar-expand-lg sticky-top">
+    <div class="container d-flex justify-content-between align-items-center">
+        <ul class="navbar-nav d-none d-lg-flex" id="headerCategories">
+        </ul>
+
+        <a class="navbar-brand mx-auto" href="/">
+            <i class="fas fa-glasses mb-1"></i>
+            <span>EYEWEAR</span>
+        </a>
+
+        <div class="d-flex align-items-center">
+            <ul class="navbar-nav d-none d-lg-flex me-3">
+                <li class="nav-item"><a class="nav-link" href="/shop">Cửa Hàng</a></li>
+            </ul>
+            <a href="#" class="icon-menu" onclick="handleUserClick()" title="Tài khoản"><i class="far fa-user"></i></a>
+            <a href="/shop" class="icon-menu" title="Tìm kiếm"><i class="fas fa-search"></i></a>
+            <a href="#" class="icon-menu" onclick="checkLoginBeforeCart(event)" title="Giỏ hàng">
+                <i class="fas fa-shopping-bag"></i><span class="cart-badge" id="cartCount">0</span>
+            </a>
+        </div>
+    </div>
+</nav>
+
+<div class="container">
+    <div id="heroCarousel" class="carousel slide hero-container carousel-fade" data-bs-ride="carousel" data-aos="fade-up" data-aos-duration="1000">
+        <div class="carousel-indicators">
+            <button type="button" data-bs-target="#heroCarousel" data-bs-slide-to="0" class="active"></button>
+            <button type="button" data-bs-target="#heroCarousel" data-bs-slide-to="1"></button>
+            <button type="button" data-bs-target="#heroCarousel" data-bs-slide-to="2"></button>
+        </div>
+
+        <div class="carousel-inner">
+            <div class="carousel-item active" data-bs-interval="4000">
+                <img src="https://images.unsplash.com/photo-1508296695146-257a814070b4?auto=format&fit=crop&w=1920&q=80" class="d-block w-100 hero-banner" alt="Showroom Kính Mắt EYEWEAR">
+                <div class="hero-overlay">
+                    <span class="hero-tag">Showroom Chính Hãng</span>
+                    <h1 class="hero-title">Không Gian Kính Mắt Thời Thượng</h1>
+                    <a href="/shop" class="btn btn-light rounded-pill px-4 py-3 fw-bold text-dark shadow-sm">Khám Phá Toàn Bộ Kính &rarr;</a>
+                </div>
+            </div>
+            <div class="carousel-item" data-bs-interval="4000">
+                <img src="https://images.unsplash.com/photo-1582142407894-ec85a1260a46?auto=format&fit=crop&w=1920&q=80" class="d-block w-100 hero-banner" alt="Kính mắt cao cấp">
+                <div class="hero-overlay">
+                    <span class="hero-tag">Đo Khám Mắt Chuẩn Y Khoa</span>
+                    <h1 class="hero-title">Chuyên Gia Chăm Sóc Đôi Mắt</h1>
+                    <a href="/shop" class="btn btn-light rounded-pill px-4 py-3 fw-bold text-dark shadow-sm">Tìm Hiểu Tròng Kính &rarr;</a>
+                </div>
+            </div>
+            <div class="carousel-item" data-bs-interval="4000">
+                <img src="https://images.unsplash.com/photo-1555529771-835f59fc5efe?auto=format&fit=crop&w=1920&q=80" class="d-block w-100 hero-banner" alt="Bộ sưu tập gọng kính">
+                <div class="hero-overlay">
+                    <span class="hero-tag">Bộ Sưu Tập 2026</span>
+                    <h1 class="hero-title">Định Hình Phong Cách Của Riêng Bạn</h1>
+                    <a href="/shop" class="btn btn-light rounded-pill px-4 py-3 fw-bold text-dark shadow-sm">Mua Sắm Ngay &rarr;</a>
+                </div>
+            </div>
+        </div>
+        <button class="carousel-control-prev" type="button" data-bs-target="#heroCarousel" data-bs-slide="prev">
+            <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+        </button>
+        <button class="carousel-control-next" type="button" data-bs-target="#heroCarousel" data-bs-slide="next">
+            <span class="carousel-control-next-icon" aria-hidden="true"></span>
+        </button>
+    </div>
+</div>
+
+<div class="container mt-4">
+    <div class="section-header" data-aos="fade-up">
+        <span class="section-badge">Bộ sưu tập đầy đủ</span>
+        <h2 class="section-title">Tất Cả Sản Phẩm Kính Mắt</h2>
+    </div>
+    <div class="row g-4" id="productGrid">
+        <div class="col-12 text-center py-5"><div class="spinner-border text-danger"></div></div>
+    </div>
+</div>
+
+<footer>
+    <div class="container text-center">
+        <h4 class="fw-bold text-white mb-2">EYEWEAR</h4>
+        <p class="small text-muted mb-0">© 2026 EYEWEAR. Chất lượng chính hãng - Đẳng cấp thời thượng.</p>
+    </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+
+<script>
+    AOS.init({ once: true, offset: 50 });
+
+    const role = localStorage.getItem('role');
+    const userId = localStorage.getItem('userId');
+
+    function loadDynamicCategories() {
+        fetch('/api/categories')
+            .then(res => res.json())
+            .then(cats => {
+                const headerMenu = document.getElementById('headerCategories');
+                headerMenu.innerHTML = '';
+                cats.forEach(c => {
+                    headerMenu.innerHTML += `<li class="nav-item"><a class="nav-link" href="/shop?categoryId=${c.id}">${c.name}</a></li>`;
+                });
+            }).catch(e => console.log(e));
+    }
+
+    function handleUserClick() {
+        if (!userId || userId === 'undefined' || userId === 'null') {
+            window.location.href = '/login';
+        } else if (role === 'ADMIN') {
+            window.location.href = '/admin';
+        } else {
+            window.location.href = '/profile';
+        }
+    }
+
+    // Bảo tồn 100% Popup SweetAlert nếu chưa đăng nhập
+    function buyNow(productId) {
+        if (!userId || userId === 'undefined' || userId === 'null') {
+            Swal.fire({
+                icon: 'warning',
+                title: 'Yêu cầu đăng nhập',
+                text: 'Bạn cần đăng nhập để xem và mua hàng!',
+                confirmButtonText: 'Đăng Nhập Ngay',
+                confirmButtonColor: '#0f172a'
+            }).then(() => {
+                window.location.href = '/login';
+            });
+            return;
+        }
+        window.location.href = '/product/' + productId;
+    }
+
+    function checkLoginBeforeCart(event) {
+        if (!userId || userId === 'undefined' || userId === 'null') {
+            event.preventDefault();
+            Swal.fire('Chưa đăng nhập', 'Vui lòng đăng nhập để xem giỏ hàng', 'info').then(() => { window.location.href = '/login'; });
+        } else {
+            window.location.href = '/cart';
+        }
+    }
+
+    function updateCartBadge() {
+        if(userId && userId !== 'undefined' && userId !== 'null') {
+            fetch('/api/cart/user/' + userId).then(r => r.json()).then(items => {
+                document.getElementById('cartCount').innerText = items.reduce((sum, i) => sum + i.quantity, 0);
+            }).catch(e => console.log(e));
+        }
+    }
+
+    // LOAD TẤT CẢ SẢN PHẨM & HIỆN RA MƯỢT MÀ VỚI CSS NATIVE (Tránh lỗi tàng hình)
+    fetch('/api/products')
+        .then(res => res.json())
+        .then(products => {
+            const grid = document.getElementById('productGrid');
+            grid.innerHTML = '';
+
+            if(!Array.isArray(products) || products.length === 0) {
+                grid.innerHTML = '<p class="text-center text-muted py-5"><i class="fas fa-glasses fs-1 text-secondary mb-3"></i><br>Chưa có sản phẩm nào trong kho.</p>';
+                return;
+            }
+
+            products.forEach((p, index) => {
+                const delay = (index % 4) * 0.1;
+                const imgUrl = p.imageUrl ? p.imageUrl : 'https://images.unsplash.com/photo-1577803645773-f96470509666?w=500&q=80';
+                const price = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(p.price);
+
+                const col = document.createElement('div');
+                col.className = 'col-lg-3 col-md-4 col-sm-6';
+                // Sử dụng native CSS animation 'fade-in-up' thay vì data-aos để sửa lỗi không hiện sản phẩm
+                col.innerHTML = `
+                    <div class="product-card fade-in-up" style="animation-delay: ${delay}s">
+                        <div class="product-img-wrapper" onclick="buyNow(${p.id})">
+                            <img src="${imgUrl}" class="product-img" alt="${p.name}" onerror="this.src='https://images.unsplash.com/photo-1577803645773-f96470509666?w=500&q=80'">
+                        </div>
+                        <div class="product-info">
+                            <h3 class="product-title">${p.name}</h3>
+                            <div class="product-price">${price}</div>
+                            <button class="btn-buy" onclick="buyNow(${p.id})">
+                                <i class="fas fa-eye"></i> XEM CHI TIẾT
+                            </button>
+                        </div>
+                    </div>
+                `;
+                grid.appendChild(col);
+            });
+        })
+        .catch(err => {
+            document.getElementById('productGrid').innerHTML = `<p class="text-center text-danger fw-bold"><i class="fas fa-exclamation-triangle"></i> Lỗi kết nối: ${err.message}</p>`;
+        });
+
+    loadDynamicCategories();
+    updateCartBadge();
+</script>
+</body>
+</html>

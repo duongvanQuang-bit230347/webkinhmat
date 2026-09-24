@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard | EYEWEAR</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+  <style>
+    :root {
+      --primary: #0f172a;
+      --primary-accent: #f43f5e;
+      --primary-gradient: linear-gradient(135deg, #f43f5e 0%, #e11d48 100%);
+      --sidebar-bg: #0b0f19;
+      --surface: #ffffff;
+      --bg-subtle: #f8fafc;
+      --text-main: #1e293b;
+      --text-muted: #64748b;
+      --radius-md: 18px;
+      --shadow-card: 0 10px 25px -5px rgba(15, 23, 42, 0.05);
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: var(--bg-subtle);
+      color: var(--text-main);
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Sidebar Canva Dark Theme */
+    .sidebar {
+      height: 100vh;
+      width: 270px;
+      position: fixed;
+      top: 0;
+      left: 0;
+      background-color: var(--sidebar-bg);
+      color: #fff;
+      padding: 25px 18px;
+      z-index: 1000;
+      border-right: 1px solid rgba(255,255,255,0.06);
+      display: flex;
+      flex-direction: column;
+    }
+    .sidebar-brand {
+      font-size: 1.5rem;
+      font-weight: 800;
+      letter-spacing: 2px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 0 12px 30px;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      margin-bottom: 25px;
+    }
+    .sidebar-brand i { color: var(--primary-accent); font-size: 1.6rem; }
+    .sidebar-brand span { font-size: 1.25rem; font-weight: 800; }
+
+    .nav-link {
+      color: #94a3b8;
+      padding: 13px 18px;
+      border-radius: 12px;
+      font-weight: 600;
+      font-size: 0.92rem;
+      margin-bottom: 6px;
+      transition: all 0.25s;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+    }
+    .nav-link:hover {
+      color: #fff;
+      background: rgba(255,255,255,0.06);
+    }
+    .nav-link.active {
+      background: var(--primary-gradient);
+      color: #fff;
+      box-shadow: 0 6px 16px rgba(225, 29, 72, 0.35);
+    }
+    .nav-link i { font-size: 1.1rem; width: 22px; }
+
+    .main-content {
+      margin-left: 270px;
+      padding: 35px 40px;
+      transition: 0.3s;
+    }
+
+    /* Topbar */
+    .topbar {
+      background: var(--surface);
+      padding: 18px 30px;
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-card);
+      border: 1px solid #e2e8f0;
+      margin-bottom: 30px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .topbar h4 { font-weight: 800; color: var(--primary); margin: 0; font-size: 1.4rem; }
+    .admin-pill {
+      background: #f1f5f9;
+      padding: 8px 16px;
+      border-radius: 9999px;
+      font-weight: 700;
+      font-size: 0.88rem;
+      color: var(--primary);
+      border: 1px solid #e2e8f0;
+    }
+
+    /* Stat Cards */
+    .stat-card {
+      background: var(--surface);
+      padding: 24px;
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-card);
+      border: 1px solid #e2e8f0;
+      position: relative;
+      overflow: hidden;
+    }
+    .stat-card::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 5px;
+      height: 100%;
+      background: var(--primary-gradient);
+    }
+    .stat-title {
+      font-size: 0.82rem;
+      color: var(--text-muted);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      margin-bottom: 8px;
+    }
+    .stat-value {
+      font-size: 1.9rem;
+      font-weight: 800;
+      color: var(--primary);
+    }
+
+    /* Tables */
+    .table-wrapper {
+      background: var(--surface);
+      padding: 30px;
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-card);
+      border: 1px solid #e2e8f0;
+    }
+    .table thead th {
+      background: #f8fafc;
+      border: none;
+      color: var(--text-muted);
+      font-weight: 700;
+      font-size: 0.82rem;
+      text-transform: uppercase;
+      padding: 14px 16px;
+    }
+    .table tbody td {
+      vertical-align: middle;
+      padding: 14px 16px;
+      border-color: #f1f5f9;
+    }
+
+    /* Form Modal */
+    .modal-content {
+      border-radius: 20px;
+      border: none;
+      box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.25);
+    }
+    .modal-header {
+      border-bottom: 1px solid #f1f5f9;
+      padding: 20px 28px;
+    }
+    .modal-body { padding: 28px; }
+    .form-control, .form-select {
+      border-radius: 12px;
+      border: 1.5px solid #cbd5e1;
+      padding: 11px 14px;
+      font-size: 0.92rem;
+    }
+    .form-control:focus, .form-select:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(15, 23, 42, 0.08);
+    }
+
+    .btn-primary-gradient {
+      background: var(--primary-gradient);
+      color: #fff;
+      border: none;
+      font-weight: 700;
+      border-radius: 12px;
+      padding: 10px 20px;
+      transition: 0.25s;
+    }
+    .btn-primary-gradient:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 16px rgba(225, 29, 72, 0.3);
+      color: #fff;
+    }
+  </style>
+</head>
+<body>
+
+<div class="sidebar">
+  <div class="sidebar-brand">
+    <i class="fas fa-glasses"></i>
+    <span>EYEWEAR</span>
+  </div>
+  <ul class="nav flex-column mb-auto">
+    <li class="nav-item">
+      <a class="nav-link active" onclick="showSection('dashboard')"><i class="fas fa-chart-pie"></i> Tổng quan</a>
+    </li>
+    <li class="nav-item">
+      <a class="nav-link" onclick="showSection('orders')"><i class="fas fa-clipboard-list"></i> Đơn hàng</a>
+    </li>
+    <li class="nav-item">
+      <a class="nav-link" onclick="showSection('products')"><i class="fas fa-glasses"></i> Kính mắt</a>
+    </li>
+    <li class="nav-item">
+      <a class="nav-link" onclick="showSection('categories')"><i class="fas fa-tags"></i> Danh mục</a>
+    </li>
+  </ul>
+  <div>
+    <a class="nav-link text-danger" onclick="logout()"><i class="fas fa-sign-out-alt"></i> Đăng xuất</a>
+  </div>
+</div>
+
+<div class="main-content">
+  <div class="topbar">
+    <h4 id="pageTitle">Tổng quan số liệu</h4>
+    <div id="adminName" class="admin-pill"><i class="fas fa-user-shield me-2 text-danger"></i>Admin</div>
+  </div>
+
+  <div id="dashboardSection" class="section-content">
+    <div class="row g-4">
+      <div class="col-md-3">
+        <div class="stat-card">
+          <div class="stat-title">Doanh Thu Đơn Hoàn Thành</div>
+          <div class="stat-value text-success" id="statRevenue">0đ</div>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="stat-card">
+          <div class="stat-title">Đơn Chờ Xác Nhận</div>
+          <div class="stat-value text-warning" id="statPending">0</div>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="stat-card">
+          <div class="stat-title">Tổng Kính Trong Kho</div>
+          <div class="stat-value text-primary" id="statProducts">0</div>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="stat-card">
+          <div class="stat-title">Tài Khoản Khách Hàng</div>
+          <div class="stat-value text-danger" id="statCustomers">0</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="ordersSection" class="section-content d-none">
+    <div class="table-wrapper">
+      <h5 class="mb-4 fw-bold">Quản Lý Đơn Đặt Hàng</h5>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle">
+          <thead>
+          <tr>
+            <th>Mã Đơn</th>
+            <th>Khách Hàng</th>
+            <th>SĐT / Địa Chỉ</th>
+            <th>Tổng Tiền</th>
+            <th>Trạng Thái</th>
+            <th>Cập Nhật TT</th>
+          </tr>
+          </thead>
+          <tbody id="adminOrderTableBody">
+          <tr><td colspan="6" class="text-center py-4 text-muted">Đang tải dữ liệu...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div id="productsSection" class="section-content d-none">
+    <div class="table-wrapper">
+      <div class="d-flex justify-content-between align-items-center mb-4">
+        <h5 class="mb-0 fw-bold">Danh Sách Kính Mắt</h5>
+        <button class="btn btn-primary-gradient" data-bs-toggle="modal" data-bs-target="#addProductModal"><i class="fas fa-plus me-1"></i> Thêm Kính Mới</button>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle">
+          <thead>
+          <tr><th>Hình Ảnh</th><th>Mã SP</th><th>Tên Kính</th><th>Giá Bán</th><th>Tồn Kho</th><th>Thao Tác</th></tr>
+          </thead>
+          <tbody id="productTableBody">
+          <tr><td colspan="6" class="text-center py-4 text-muted">Đang tải dữ liệu...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div id="categoriesSection" class="section-content d-none">
+    <div class="table-wrapper">
+      <div class="d-flex justify-content-between align-items-center mb-4">
+        <h5 class="mb-0 fw-bold">Danh Sách Danh Mục</h5>
+        <button class="btn btn-primary-gradient btn-sm" onclick="addNewCategory()"><i class="fas fa-plus me-1"></i> Thêm Danh Mục</button>
+      </div>
+      <table class="table table-hover align-middle">
+        <thead><tr><th>Mã Danh Mục</th><th>Tên Danh Mục</th><th>Thao Tác</th></tr></thead>
+        <tbody id="categoryTableBody">
+        <tr><td colspan="3" class="text-center py-4 text-muted">Đang tải dữ liệu...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="addProductModal" tabindex="-1">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold">Thêm Kính Mắt Mới Vào Kho</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <form id="addProductForm">
+        <div class="modal-body">
+          <div class="row g-3">
+            <div class="col-md-6"><label class="form-label small fw-bold">Tên sản phẩm *</label><input type="text" class="form-control" id="prodName" required></div>
+            <div class="col-md-6"><label class="form-label small fw-bold">Mã sản phẩm (Code) *</label><input type="text" class="form-control" id="prodCode" required></div>
+            <div class="col-md-6"><label class="form-label small fw-bold">Giá bán (VNĐ) *</label><input type="number" class="form-control" id="prodPrice" required></div>
+            <div class="col-md-6"><label class="form-label small fw-bold">Số lượng trong kho *</label><input type="number" class="form-control" id="prodStock" value="10" required></div>
+            <div class="col-md-4">
+              <label class="form-label small fw-bold">Giới tính</label>
+              <select class="form-select" id="prodGender"><option value="Unisex">Unisex</option><option value="Nam">Nam</option><option value="Nữ">Nữ</option></select>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-bold">Danh mục sản phẩm</label>
+              <select class="form-select" id="prodCategory">
+                <option value="">-- Chọn danh mục --</option>
+              </select>
+            </div>
+            <div class="col-md-4"><label class="form-label small fw-bold">Chất liệu gọng</label><input type="text" class="form-control" id="prodMaterial" placeholder="Nhựa TR90, Titan..."></div>
+            <div class="col-md-6"><label class="form-label small fw-bold">Màu sắc</label><input type="text" class="form-control" id="prodColor" placeholder="Đen nhám, Bạc..."></div>
+            <div class="col-md-6"><label class="form-label small fw-bold">URL Ảnh sản phẩm</label><input type="text" class="form-control" id="prodImage" placeholder="https://..."></div>
+          </div>
+        </div>
+        <div class="modal-footer border-0">
+          <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Hủy</button>
+          <button type="submit" class="btn btn-primary-gradient rounded-pill px-4" id="btnSaveProduct">Lưu Sản Phẩm</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    if (localStorage.getItem('role') !== 'ADMIN') {
+      window.location.href = '/login'; return;
+    }
+    document.getElementById('adminName').innerHTML = `<i class="fas fa-user-shield me-2 text-danger"></i>${localStorage.getItem('fullName') || 'Quản trị viên'}`;
+    loadDashboardStats();
+    loadAdminCategories();
+  });
+
+  function showSection(sectionId) {
+    document.querySelectorAll('.nav-link').forEach(el => el.classList.remove('active'));
+    event.currentTarget.classList.add('active');
+
+    document.querySelectorAll('.section-content').forEach(el => el.classList.add('d-none'));
+    document.getElementById(sectionId + 'Section').classList.remove('d-none');
+
+    if(sectionId === 'dashboard') { document.getElementById('pageTitle').innerText = "Tổng quan số liệu"; loadDashboardStats(); }
+    else if(sectionId === 'orders') { document.getElementById('pageTitle').innerText = "Quản lý Đơn hàng"; loadAdminOrders(); }
+    else if(sectionId === 'products') { document.getElementById('pageTitle').innerText = "Quản lý Kính mắt"; loadProducts(); }
+    else if(sectionId === 'categories') { document.getElementById('pageTitle').innerText = "Quản lý Danh mục"; loadAdminCategories(); }
+  }
+
+  function logout() { localStorage.clear(); window.location.href = '/login'; }
+  function formatPrice(price) { return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(price); }
+
+  function loadDashboardStats() {
+    fetch('/api/admin/dashboard/stats').then(res => res.json()).then(data => {
+      document.getElementById('statRevenue').innerText = formatPrice(data.totalRevenue || 0);
+      document.getElementById('statPending').innerText = data.pendingOrders || 0;
+      document.getElementById('statProducts').innerText = data.totalProducts || 0;
+      document.getElementById('statCustomers').innerText = data.totalCustomers || 0;
+    }).catch(e => console.log(e));
+  }
+
+  function loadAdminOrders() {
+    fetch('/api/orders/all').then(res => res.json()).then(orders => {
+      const tbody = document.getElementById('adminOrderTableBody');
+      tbody.innerHTML = '';
+      if(orders.length === 0) { tbody.innerHTML = '<tr><td colspan="6" class="text-center py-4 text-muted">Chưa có đơn hàng nào.</td></tr>'; return; }
+
+      orders.forEach(o => {
+        let badge = '';
+        if(o.status === 'PENDING') badge = '<span class="badge bg-warning text-dark px-3 py-2 rounded-pill">Chờ Xác Nhận</span>';
+        else if(o.status === 'CONFIRMED') badge = '<span class="badge bg-primary px-3 py-2 rounded-pill">Đã Xác Nhận</span>';
+        else if(o.status === 'SHIPPING') badge = '<span class="badge bg-info text-dark px-3 py-2 rounded-pill">Đang Giao</span>';
+        else if(o.status === 'COMPLETED') badge = '<span class="badge bg-success px-3 py-2 rounded-pill">Hoàn Thành</span>';
+        else badge = '<span class="badge bg-danger px-3 py-2 rounded-pill">Đã Hủy</span>';
+
+        let hasLens = o.orderDetails && o.orderDetails.some(d => d.hasPrescription) ? '<br><span class="badge bg-danger mt-1"><i class="fas fa-glasses"></i> Có cắt kính</span>' : '';
+
+        tbody.innerHTML += `
+                    <tr>
+                        <td class="fw-bold">#ORD-${o.id}</td>
+                        <td class="fw-bold">${o.customerName} ${hasLens}</td>
+                        <td>${o.phone}<br><small class="text-muted">${o.shippingAddress}</small></td>
+                        <td class="text-danger fw-bold">${formatPrice(o.totalAmount)}</td>
+                        <td>${badge}</td>
+                        <td>
+                            <select class="form-select form-select-sm w-auto rounded-pill" onchange="updateOrderStatus(${o.id}, this.value)">
+                                <option value="" disabled selected>Đổi trạng thái</option>
+                                <option value="PENDING">Chờ Xác Nhận</option>
+                                <option value="CONFIRMED">Xác Nhận</option>
+                                <option value="SHIPPING">Giao Hàng</option>
+                                <option value="COMPLETED">Hoàn Thành</option>
+                                <option value="CANCELLED">Hủy Đơn</option>
+                            </select>
+                        </td>
+                    </tr>
+                `;
+      });
+    });
+  }
+
+  function updateOrderStatus(id, newStatus) {
+    fetch(`/api/orders/${id}/status?status=${newStatus}`, { method: 'PATCH' })
+            .then(async res => {
+              if(!res.ok) throw new Error("Cập nhật thất bại");
+              Swal.fire({ icon: 'success', title: 'Thành công', text: 'Đã cập nhật trạng thái đơn hàng!', timer: 1200, showConfirmButton: false });
+              loadAdminOrders();
+            }).catch(err => Swal.fire('Lỗi', err.message, 'error'));
+  }
+
+  function loadProducts() {
+    fetch('/api/products').then(res => res.json()).then(products => {
+      const tbody = document.getElementById('productTableBody');
+      tbody.innerHTML = '';
+      products.forEach(p => {
+        const img = p.imageUrl ? `<img src="${p.imageUrl}" width="46" height="46" style="object-fit:cover; border-radius:8px;">` : '';
+        tbody.innerHTML += `
+                    <tr>
+                        <td>${img}</td>
+                        <td class="fw-bold">${p.productCode}</td>
+                        <td>${p.name}</td>
+                        <td class="text-danger fw-bold">${formatPrice(p.price)}</td>
+                        <td><span class="badge bg-light text-dark border px-2 py-1">${p.stockQuantity}</span></td>
+                        <td><button class="btn btn-sm btn-outline-danger rounded-circle" onclick="deleteProduct(${p.id})"><i class="fas fa-trash-alt"></i></button></td>
+                    </tr>
+                `;
+      });
+    });
+  }
+
+  document.getElementById('addProductForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    const btn = document.getElementById('btnSaveProduct'); btn.disabled = true; btn.innerText = "Đang lưu...";
+    const data = {
+      name: document.getElementById('prodName').value, productCode: document.getElementById('prodCode').value,
+      price: document.getElementById('prodPrice').value, stockQuantity: document.getElementById('prodStock').value,
+      targetGender: document.getElementById('prodGender').value, frameMaterial: document.getElementById('prodMaterial').value,
+      color: document.getElementById('prodColor').value, imageUrl: document.getElementById('prodImage').value,
+      categoryId: document.getElementById('prodCategory').value ? parseInt(document.getElementById('prodCategory').value) : null
+    };
+    fetch('/api/products', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })
+            .then(async res => {
+              if(!res.ok) throw new Error("Lỗi khi thêm sản phẩm");
+              Swal.fire('Thành công!', 'Đã thêm sản phẩm mới vào kho', 'success');
+              document.getElementById('addProductForm').reset();
+              bootstrap.Modal.getInstance(document.getElementById('addProductModal')).hide();
+              loadProducts();
+            }).catch(err => Swal.fire('Lỗi', err.message, 'error')).finally(() => { btn.disabled = false; btn.innerText = "Lưu Sản Phẩm"; });
+  });
+
+  function deleteProduct(id) {
+    Swal.fire({ title: 'Xóa sản phẩm?', icon: 'warning', showCancelButton: true, confirmButtonColor: '#e11d48', confirmButtonText: 'Xóa' })
+            .then(r => { if(r.isConfirmed) fetch('/api/products/' + id, { method: 'DELETE' }).then(() => loadProducts()); });
+  }
+
+  function loadAdminCategories() {
+    fetch('/api/categories').then(res => res.json()).then(cats => {
+      const tbody = document.getElementById('categoryTableBody');
+      const selectModal = document.getElementById('prodCategory');
+      tbody.innerHTML = '';
+      selectModal.innerHTML = '<option value="">-- Chọn danh mục --</option>';
+
+      cats.forEach(c => {
+        tbody.innerHTML += `
+                    <tr>
+                        <td class="fw-bold">#CAT-${c.id}</td>
+                        <td>${c.name}</td>
+                        <td><button class="btn btn-sm btn-outline-danger rounded-circle" onclick="deleteCategory(${c.id})"><i class="fas fa-trash-alt"></i></button></td>
+                    </tr>
+                `;
+        selectModal.innerHTML += `<option value="${c.id}">${c.name}</option>`;
+      });
+    });
+  }
+
+  function addNewCategory() {
+    Swal.fire({
+      title: 'Thêm danh mục mới', input: 'text', inputPlaceholder: 'Nhập tên danh mục...',
+      showCancelButton: true, confirmButtonText: 'Lưu', confirmButtonColor: '#0f172a'
+    }).then((result) => {
+      if (result.value) {
+        fetch('/api/categories', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: result.value })
+        }).then(() => { Swal.fire('Thành công', 'Đã thêm danh mục mới', 'success'); loadAdminCategories(); });
+      }
+    });
+  }
+
+  function deleteCategory(id) {
+    Swal.fire({ title: 'Xóa danh mục?', icon: 'warning', showCancelButton: true, confirmButtonText: 'Xóa', confirmButtonColor: '#e11d48' })
+            .then(r => { if(r.isConfirmed) fetch('/api/categories/' + id, { method: 'DELETE' }).then(() => loadAdminCategories()); });
+  }
+</script>
+</body>
+</html>

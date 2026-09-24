@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Giỏ Hàng & Thanh Toán | EYEWEAR</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <style>
+        :root {
+            --primary: #0f172a;
+            --primary-accent: #f43f5e;
+            --primary-gradient: linear-gradient(135deg, #f43f5e 0%, #e11d48 100%);
+            --surface: #ffffff;
+            --bg-subtle: #f8fafc;
+            --text-main: #1e293b;
+            --radius-md: 20px;
+            --shadow-card: 0 10px 25px -5px rgba(15, 23, 42, 0.05);
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--bg-subtle);
+            color: var(--text-main);
+            padding-top: 85px;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .navbar {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(16px);
+            box-shadow: 0 2px 10px rgba(0,0,0,0.04);
+            padding: 16px 0;
+        }
+        .navbar-brand {
+            font-size: 1.6rem;
+            font-weight: 800;
+            color: var(--primary);
+            letter-spacing: 2px;
+            text-decoration: none;
+        }
+
+        .box-white {
+            background: var(--surface);
+            padding: 30px;
+            border-radius: var(--radius-md);
+            box-shadow: var(--shadow-card);
+            border: 1px solid #e2e8f0;
+            margin-bottom: 30px;
+        }
+        .section-title {
+            font-weight: 800;
+            font-size: 1.25rem;
+            margin-bottom: 20px;
+            color: var(--primary);
+            border-bottom: 2px solid #f1f5f9;
+            padding-bottom: 12px;
+        }
+
+        .cart-img {
+            width: 80px;
+            height: 80px;
+            object-fit: contain;
+            background: #f1f5f9;
+            border-radius: 12px;
+            padding: 5px;
+        }
+        .table td { vertical-align: middle; }
+
+        .form-control {
+            border-radius: 12px;
+            border: 1px solid #cbd5e1;
+            padding: 12px;
+            font-size: 0.92rem;
+            box-shadow: none !important;
+            transition: 0.2s;
+        }
+        .form-control:focus { border-color: var(--primary); }
+
+        .btn-checkout {
+            background: var(--primary-gradient);
+            color: #fff;
+            width: 100%;
+            padding: 15px;
+            font-weight: 700;
+            text-transform: uppercase;
+            border: none;
+            letter-spacing: 1px;
+            border-radius: 12px;
+            transition: all 0.25s;
+            box-shadow: 0 8px 18px rgba(225, 29, 72, 0.25);
+        }
+        .btn-checkout:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 24px rgba(225, 29, 72, 0.35);
+            color: #fff;
+        }
+        .btn-checkout:disabled { background: #94a3b8; cursor: not-allowed; box-shadow: none; }
+
+        .prescription-box {
+            background: #f1f5f9;
+            padding: 20px;
+            border-radius: 14px;
+            border: 1.5px dashed #cbd5e1;
+            display: none;
+        }
+        .eye-table th { font-size: 0.82rem; text-align: center; color: #475569; }
+        .eye-table td { padding: 5px; }
+    </style>
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg fixed-top">
+    <div class="container d-flex justify-content-between align-items-center">
+        <a class="navbar-brand" href="/">EYEWEAR</a>
+        <a href="/shop" class="btn btn-outline-dark btn-sm rounded-pill px-3 fw-bold">← Tiếp tục mua sắm</a>
+    </div>
+</nav>
+
+<div class="container my-4">
+    <div class="row g-4">
+        <div class="col-lg-7">
+            <div class="box-white">
+                <div class="section-title"><i class="fas fa-shopping-bag me-2 text-danger"></i> Giỏ Hàng Của Bạn</div>
+                <table class="table table-borderless">
+                    <tbody id="cartBody">
+                    <tr><td class="text-center text-muted py-5">Đang tải giỏ hàng...</td></tr>
+                    </tbody>
+                </table>
+                <div class="d-flex justify-content-between align-items-center pt-3 border-top mt-3">
+                    <button class="btn btn-sm btn-outline-danger rounded-pill px-3" onclick="clearCart()"><i class="fas fa-trash me-1"></i> Xóa giỏ hàng</button>
+                    <div class="fw-bold fs-5">
+                        Tổng tiền: <span id="cartTotal" class="text-danger fw-extrabold">0đ</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-5">
+            <div class="box-white">
+                <div class="section-title"><i class="fas fa-receipt me-2 text-danger"></i> Thông Tin Giao Hàng</div>
+                <form id="checkoutForm">
+                    <input type="text" class="form-control mb-3" id="cName" placeholder="Họ và tên người nhận (*)">
+                    <input type="tel" class="form-control mb-3" id="cPhone" placeholder="Số điện thoại di động (*)">
+                    <input type="text" class="form-control mb-3" id="cAddress" placeholder="Địa chỉ nhận hàng chi tiết (*)">
+                    <textarea class="form-control mb-3" id="cNote" rows="2" placeholder="Ghi chú thêm cho đơn hàng (Tùy chọn)"></textarea>
+
+                    <div class="form-check form-switch mb-3 p-3 bg-light rounded-3" id="prescriptionToggleWrapper" style="display: none;">
+                        <input class="form-check-input ms-0 me-3" type="checkbox" id="checkPrescription" onchange="togglePrescription()" style="cursor: pointer;">
+                        <label class="form-check-label fw-bold text-danger" style="cursor: pointer;" for="checkPrescription">Yêu cầu cắt tròng kính theo độ</label>
+                    </div>
+
+                    <div class="prescription-box mb-4" id="pBox">
+                        <input type="text" class="form-control mb-2" id="pName" placeholder="Tên lưu sổ độ (*) (VD: Độ tháng 10)">
+                        <table class="table eye-table table-borderless mb-2">
+                            <thead>
+                            <tr><th>Mắt</th><th>Cầu (SPH)</th><th>Loạn (CYL)</th><th>Trục (AXIS)</th></tr>
+                            </thead>
+                            <tbody>
+                            <tr>
+                                <td class="fw-bold text-center">Trái (OS)</td>
+                                <td><input type="number" step="0.25" class="form-control" id="lSph" placeholder="0.0"></td>
+                                <td><input type="number" step="0.25" class="form-control" id="lCyl" placeholder="0.0"></td>
+                                <td><input type="number" class="form-control" id="lAxis" placeholder="0"></td>
+                            </tr>
+                            <tr>
+                                <td class="fw-bold text-center">Phải (OD)</td>
+                                <td><input type="number" step="0.25" class="form-control" id="rSph" placeholder="0.0"></td>
+                                <td><input type="number" step="0.25" class="form-control" id="rCyl" placeholder="0.0"></td>
+                                <td><input type="number" class="form-control" id="rAxis" placeholder="0"></td>
+                            </tr>
+                            </tbody>
+                        </table>
+                        <input type="number" step="0.5" class="form-control" id="pd" placeholder="Khoảng cách đồng tử PD (VD: 62.5)">
+                    </div>
+
+                    <button type="submit" class="btn-checkout" id="btnSubmit">XÁC NHẬN ĐẶT HÀNG (COD)</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const userId = localStorage.getItem('userId');
+    if(!userId) {
+        Swal.fire('Lỗi', 'Vui lòng đăng nhập', 'error').then(() => window.location.href='/login');
+    } else {
+        document.getElementById('cName').value = localStorage.getItem('fullName') || '';
+    }
+
+    function loadCart() {
+        fetch('/api/cart/user/' + userId)
+            .then(res => res.json())
+            .then(items => {
+                const tbody = document.getElementById('cartBody');
+                tbody.innerHTML = '';
+                let total = 0;
+                let hasKinhCan = false;
+
+                if(items.length === 0) {
+                    tbody.innerHTML = '<tr><td class="text-center text-muted py-5"><i class="fas fa-shopping-bag fs-1 mb-3 text-secondary"></i><br>Giỏ hàng của bạn đang trống!</td></tr>';
+                    document.getElementById('btnSubmit').disabled = true;
+                    document.getElementById('cartTotal').innerText = '0đ';
+                    document.getElementById('prescriptionToggleWrapper').style.display = 'none';
+                    return;
+                }
+
+                document.getElementById('btnSubmit').disabled = false;
+
+                items.forEach(item => {
+                    const p = item.product;
+                    total += p.price * item.quantity;
+                    const img = p.imageUrl ? p.imageUrl : 'https://images.unsplash.com/photo-1577803645773-f96470509666?w=100&q=80';
+                    const price = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(p.price);
+
+                    const catName = p.category ? p.category.name.toLowerCase() : '';
+                    const prodName = p.name.toLowerCase();
+                    if (catName.includes('cận') || prodName.includes('cận')) {
+                        hasKinhCan = true;
+                    }
+
+                    tbody.innerHTML += `
+                        <tr class="border-bottom">
+                            <td><img src="${img}" class="cart-img" onerror="this.src='https://images.unsplash.com/photo-1577803645773-f96470509666?w=100&q=80'"></td>
+                            <td>
+                                <div class="fw-bold">${p.name}</div>
+                                <div class="text-muted small">${price} × ${item.quantity}</div>
+                            </td>
+                            <td class="text-end">
+                                <button class="btn btn-sm btn-light text-danger rounded-circle" onclick="removeItem(${item.id})"><i class="fas fa-trash-alt"></i></button>
+                            </td>
+                        </tr>
+                    `;
+                });
+
+                document.getElementById('cartTotal').innerText = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(total);
+
+                const toggleWrapper = document.getElementById('prescriptionToggleWrapper');
+                if (hasKinhCan) {
+                    toggleWrapper.style.display = 'block';
+                } else {
+                    toggleWrapper.style.display = 'none';
+                    document.getElementById('checkPrescription').checked = false;
+                    togglePrescription();
+                }
+            });
+    }
+
+    function removeItem(itemId) {
+        fetch('/api/cart/items/' + itemId, { method: 'DELETE' }).then(() => loadCart());
+    }
+
+    function clearCart() {
+        Swal.fire({
+            title: 'Xóa toàn bộ giỏ hàng?', icon: 'warning', showCancelButton: true, confirmButtonText: 'Xóa', confirmButtonColor: '#e11d48'
+        }).then(r => {
+            if(r.isConfirmed) fetch('/api/cart/user/' + userId, { method: 'DELETE' }).then(() => loadCart());
+        });
+    }
+
+    function togglePrescription() {
+        const box = document.getElementById('pBox');
+        box.style.display = document.getElementById('checkPrescription').checked ? 'block' : 'none';
+    }
+
+    document.getElementById('checkoutForm').addEventListener('submit', async function(e) {
+        e.preventDefault();
+
+        const name = document.getElementById('cName').value.trim();
+        const phone = document.getElementById('cPhone').value.trim();
+        const address = document.getElementById('cAddress').value.trim();
+        const isPrescription = document.getElementById('checkPrescription').checked;
+        const pNameInput = document.getElementById('pName').value.trim();
+
+        if (!name || !phone || !address) {
+            Swal.fire('Thiếu thông tin', 'Vui lòng điền đầy đủ Tên, Số điện thoại và Địa chỉ giao hàng.', 'warning');
+            return;
+        }
+
+        const phoneRegex = /^(03|05|07|08|09|01[2|6|8|9])+([0-9]{8})$/;
+        if (!phoneRegex.test(phone)) {
+            Swal.fire('Sai định dạng', 'Vui lòng nhập đúng số điện thoại di động Việt Nam (VD: 0912345678).', 'warning');
+            return;
+        }
+
+        if (isPrescription && !pNameInput) {
+            Swal.fire('Thiếu thông tin', 'Vui lòng nhập Tên lưu sổ độ kính (VD: Độ tháng 10).', 'warning');
+            return;
+        }
+
+        const btn = document.getElementById('btnSubmit');
+        btn.disabled = true;
+        btn.innerText = 'ĐANG XỬ LÝ...';
+
+        let prescriptionId = null;
+
+        try {
+            if (isPrescription) {
+                const pData = {
+                    recordName: pNameInput,
+                    leftEyeSph: parseFloat(document.getElementById('lSph').value || 0),
+                    leftEyeCyl: parseFloat(document.getElementById('lCyl').value || 0),
+                    leftEyeAxis: parseInt(document.getElementById('lAxis').value || 0),
+                    rightEyeSph: parseFloat(document.getElementById('rSph').value || 0),
+                    rightEyeCyl: parseFloat(document.getElementById('rCyl').value || 0),
+                    rightEyeAxis: parseInt(document.getElementById('rAxis').value || 0),
+                    pd: parseFloat(document.getElementById('pd').value || 0)
+                };
+
+                const pRes = await fetch('/api/prescriptions/user/' + userId, {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(pData)
+                });
+                if(!pRes.ok) throw new Error("Lỗi khi lưu thông tin độ kính!");
+                const savedPrescription = await pRes.json();
+                prescriptionId = savedPrescription.id;
+            }
+
+            const orderData = {
+                customerName: name,
+                phone: phone,
+                shippingAddress: address,
+                note: document.getElementById('cNote').value.trim(),
+                prescriptionId: prescriptionId
+            };
+
+            const orderRes = await fetch('/api/orders/checkout-cart/user/' + userId, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(orderData)
+            });
+
+            if(!orderRes.ok) {
+                const err = await orderRes.json();
+                throw new Error(err.message || "Lỗi đặt hàng!");
+            }
+
+            Swal.fire({
+                icon: 'success',
+                title: 'Đặt hàng thành công!',
+                text: 'Cảm ơn bạn đã tin tưởng EYEWEAR. Đơn hàng của bạn đã được ghi nhận!',
+                confirmButtonColor: '#0f172a'
+            }).then(() => {
+                window.location.href = '/profile';
+            });
+
+        } catch(error) {
+            Swal.fire('Thất bại', error.message, 'error');
+            btn.disabled = false; btn.innerText = 'XÁC NHẬN ĐẶT HÀNG (COD)';
+        }
+    });
+
+    loadCart();
+</script>
+</body>
+</html>

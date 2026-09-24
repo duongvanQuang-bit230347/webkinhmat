@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tạo Tài Khoản | EYEWEAR</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+    <style>
+        :root {
+            --primary: #0f172a;
+            --primary-accent: #f43f5e;
+            --primary-gradient: linear-gradient(135deg, #f43f5e 0%, #e11d48 100%);
+            --surface: #ffffff;
+            --bg-subtle: #f8fafc;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --radius-md: 20px;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--bg-subtle);
+            color: var(--text-main);
+            height: 100vh;
+            overflow: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .split-screen { display: flex; height: 100vh; flex-direction: row-reverse; }
+
+        .left-side {
+            flex: 1.2;
+            background: linear-gradient(rgba(15, 23, 42, 0.45), rgba(15, 23, 42, 0.7)),
+            url('https://images.unsplash.com/photo-1577803645773-f96470509666?q=80&w=1400&auto=format&fit=crop') center/cover;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 50px;
+            color: #fff;
+        }
+        .left-brand {
+            font-size: 1.8rem;
+            font-weight: 800;
+            letter-spacing: 2px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .left-content h2 {
+            font-size: 2.8rem;
+            font-weight: 800;
+            line-height: 1.2;
+            letter-spacing: -0.5px;
+            margin-bottom: 15px;
+        }
+        .left-content p {
+            font-size: 1.05rem;
+            color: #cbd5e1;
+            max-width: 480px;
+            line-height: 1.6;
+        }
+
+        .right-side {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 40px;
+            background: var(--surface);
+            overflow-y: auto;
+        }
+        .form-container {
+            width: 100%;
+            max-width: 440px;
+            padding: 20px;
+        }
+        .form-header h3 {
+            font-size: 2rem;
+            font-weight: 800;
+            color: var(--primary);
+            letter-spacing: -0.5px;
+            margin-bottom: 8px;
+        }
+        .form-header p {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            margin-bottom: 25px;
+        }
+
+        .input-group-custom {
+            margin-bottom: 16px;
+        }
+        .input-group-custom label {
+            display: block;
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: var(--text-main);
+            margin-bottom: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .form-control {
+            border: 1.5px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 11px 16px;
+            font-size: 0.92rem;
+            font-weight: 500;
+            transition: all 0.2s;
+            box-shadow: none !important;
+            background: #f8fafc;
+        }
+        .form-control:focus {
+            background: #fff;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 4px rgba(15, 23, 42, 0.08) !important;
+        }
+
+        .btn-custom {
+            background: var(--primary);
+            color: #fff;
+            width: 100%;
+            padding: 14px;
+            font-weight: 700;
+            text-transform: uppercase;
+            border: none;
+            border-radius: 12px;
+            letter-spacing: 1px;
+            transition: all 0.25s;
+            margin-top: 15px;
+            font-size: 0.9rem;
+        }
+        .btn-custom:hover {
+            background: var(--primary-gradient);
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(225, 29, 72, 0.25);
+            color: #fff;
+        }
+
+        .switch-link {
+            text-align: center;
+            margin-top: 25px;
+            font-size: 0.92rem;
+            color: var(--text-muted);
+        }
+        .switch-link a {
+            color: var(--primary-accent);
+            font-weight: 700;
+            text-decoration: none;
+            transition: color 0.2s;
+        }
+        .switch-link a:hover {
+            text-decoration: underline;
+        }
+        .back-home {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            color: var(--text-muted);
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 0.88rem;
+            margin-top: 20px;
+            transition: 0.2s;
+        }
+        .back-home:hover { color: var(--primary); }
+
+        @media (max-width: 992px) {
+            .left-side { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+<div class="split-screen">
+    <div class="left-side">
+        <div class="left-brand">
+            <i class="fas fa-glasses text-danger"></i> EYEWEAR
+        </div>
+        <div class="left-content">
+            <h2>Gia Nhập Cộng Đồng EYEWEAR Ngay Hôm Nay</h2>
+            <p>Tạo tài khoản để nhận ưu đãi cắt tròng miễn phí, lưu thông số độ mắt không giới hạn và nhận voucher thành viên.</p>
+        </div>
+        <div class="small text-white-50">© 2026 EYEWEAR Inc. All rights reserved.</div>
+    </div>
+
+    <div class="right-side">
+        <div class="form-container">
+            <div class="form-header">
+                <h3>Tạo Tài Khoản</h3>
+                <p>Điền thông tin để đăng ký thành viên mới.</p>
+            </div>
+
+            <form id="registerForm">
+                <div class="input-group-custom">
+                    <label for="fullName">Họ và tên *</label>
+                    <input type="text" class="form-control" id="fullName" placeholder="Nguyễn Văn A" required>
+                </div>
+
+                <div class="input-group-custom">
+                    <label for="email">Địa chỉ Email *</label>
+                    <input type="email" class="form-control" id="email" placeholder="name@example.com" required>
+                </div>
+
+                <div class="input-group-custom">
+                    <label for="password">Mật khẩu *</label>
+                    <input type="password" class="form-control" id="password" placeholder="Tối thiểu 6 ký tự" required>
+                </div>
+
+                <div class="input-group-custom">
+                    <label for="phone">Số điện thoại *</label>
+                    <input type="text" class="form-control" id="phone" placeholder="0912345678" required>
+                </div>
+
+                <div class="input-group-custom">
+                    <label for="address">Địa chỉ nhận hàng mặc định *</label>
+                    <input type="text" class="form-control" id="address" placeholder="Số nhà, tên đường, phường/xã..." required>
+                </div>
+
+                <button type="submit" class="btn-custom" id="btnSubmit">ĐĂNG KÝ NGAY</button>
+            </form>
+
+            <div class="switch-link">
+                Đã có tài khoản? <a href="/login">Đăng nhập tại đây</a><br>
+                <a href="/" class="back-home"><i class="fas fa-arrow-left"></i> Quay lại trang chủ</a>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.getElementById('registerForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const btn = document.getElementById('btnSubmit');
+        btn.disabled = true; btn.innerText = "ĐANG XỬ LÝ...";
+
+        const data = {
+            fullName: document.getElementById('fullName').value,
+            email: document.getElementById('email').value,
+            password: document.getElementById('password').value,
+            phone: document.getElementById('phone').value,
+            address: document.getElementById('address').value
+        };
+
+        fetch('/api/auth/register', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+        })
+            .then(async response => {
+                const resData = await response.json();
+                if (!response.ok) throw new Error(resData.message || 'Đăng ký thất bại!');
+
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Chào mừng!',
+                    text: 'Tạo tài khoản thành công. Đang chuyển hướng...',
+                    showConfirmButton: false,
+                    timer: 1500
+                }).then(() => {
+                    window.location.href = '/login';
+                });
+            })
+            .catch(error => {
+                Swal.fire('Lỗi', error.message, 'error');
+                btn.disabled = false; btn.innerText = "ĐĂNG KÝ NGAY";
+            });
+    });
+</script>
+</body>
+</html>
