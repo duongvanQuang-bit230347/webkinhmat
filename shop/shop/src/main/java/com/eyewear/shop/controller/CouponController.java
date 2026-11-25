@@ -4,6 +4,7 @@ import com.eyewear.shop.dto.CouponDTO.*;
 import com.eyewear.shop.entity.Coupon;
 import com.eyewear.shop.service.CouponService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -14,10 +15,8 @@ import java.util.List;
 @RequestMapping("/api")
 @RequiredArgsConstructor
 public class CouponController {
-
     private final CouponService couponService;
 
-    // --- Khách hàng ---
     @GetMapping("/coupons/validate")
     public ResponseEntity<CouponValidationResponse> validateCoupon(
             @RequestParam String code,
@@ -25,7 +24,14 @@ public class CouponController {
         return ResponseEntity.ok(couponService.validateCoupon(code, orderValue));
     }
 
-    // --- Admin ---
+    @GetMapping("/vouchers/cart/{userId}")
+    public ResponseEntity<CouponService.CartQuote> getCartVouchers(
+            @PathVariable("userId") Long userId) {
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(couponService.cartQuote(userId));
+    }
+
     @GetMapping("/admin/coupons")
     public ResponseEntity<List<Coupon>> getAllCoupons() {
         return ResponseEntity.ok(couponService.getAllCoupons());
@@ -37,7 +43,8 @@ public class CouponController {
     }
 
     @PutMapping("/admin/coupons/{id}")
-    public ResponseEntity<Coupon> updateCoupon(@PathVariable Long id, @RequestBody CouponRequest req) {
+    public ResponseEntity<Coupon> updateCoupon(@PathVariable Long id,
+                                               @RequestBody CouponRequest req) {
         return ResponseEntity.ok(couponService.updateCoupon(id, req));
     }
 

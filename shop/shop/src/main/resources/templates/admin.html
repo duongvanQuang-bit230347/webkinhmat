@@ -229,6 +229,9 @@
     <li class="nav-item">
       <a class="nav-link" onclick="showSection('categories')"><i class="fas fa-tags"></i> Danh mục</a>
     </li>
+    <li class="nav-item">
+      <a class="nav-link" onclick="showSection('coupons')"><i class="fas fa-ticket-alt"></i> Mã giảm giá</a>
+    </li>
   </ul>
   <div>
     <a class="nav-link text-danger" onclick="logout()"><i class="fas fa-sign-out-alt"></i> Đăng xuất</a>
@@ -326,6 +329,68 @@
       </table>
     </div>
   </div>
+
+  <div id="couponsSection" class="section-content d-none">
+    <div class="table-wrapper">
+      <h5 class="mb-3 fw-bold">Tạo mã giảm giá</h5>
+      <form id="couponForm" class="row g-3">
+        <div class="col-md-6">
+          <label for="adminCouponCode" class="form-label">Mã giảm giá</label>
+          <input id="adminCouponCode" name="code" class="form-control" placeholder="GIAM10" maxlength="255" required>
+        </div>
+        <div class="col-md-6">
+          <label for="couponType" class="form-label">Loại voucher</label>
+          <select id="couponType" name="couponType" class="form-select" required>
+            <option value="PRODUCT_DISCOUNT">Giảm giá sản phẩm</option>
+            <option value="FREESHIP">Miễn phí vận chuyển</option>
+          </select>
+        </div>
+        <div class="col-md-6" id="couponDiscountPercentField">
+          <label for="discountPercent" class="form-label">Phần trăm giảm</label>
+          <input id="discountPercent" name="discountPercent" class="form-control" type="number" min="1" max="100" required>
+        </div>
+        <div class="col-md-6">
+          <label for="minOrderValue" class="form-label">Đơn tối thiểu (₫)</label>
+          <input id="minOrderValue" name="minOrderValue" class="form-control" type="number" min="0" required>
+        </div>
+        <div class="col-md-6" id="couponMaxDiscountField">
+          <label for="maxDiscountAmount" class="form-label">Giảm tối đa (₫)</label>
+          <input id="maxDiscountAmount" name="maxDiscountAmount" class="form-control" type="number" min="1" required>
+        </div>
+        <div class="col-md-6">
+          <label for="expirationDate" class="form-label">Ngày hết hạn</label>
+          <input id="expirationDate" name="expirationDate" class="form-control" type="date" required>
+        </div>
+        <div class="col-12">
+          <button type="submit" class="btn btn-primary-gradient">Lưu mã</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="table-wrapper mt-4">
+      <h5 class="mb-3 fw-bold">Voucher sản phẩm</h5>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead>
+          <tr><th scope="col">Mã</th><th scope="col">Điều kiện</th><th scope="col">Hết hạn</th><th scope="col">Trạng thái</th></tr>
+          </thead>
+          <tbody id="productCouponTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="table-wrapper mt-4">
+      <h5 class="mb-3 fw-bold">Voucher vận chuyển</h5>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead>
+          <tr><th scope="col">Mã</th><th scope="col">Điều kiện</th><th scope="col">Hết hạn</th><th scope="col">Trạng thái</th></tr>
+          </thead>
+          <tbody id="shippingCouponTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
 </div>
 
 <div class="modal fade" id="addProductModal" tabindex="-1">
@@ -388,9 +453,14 @@
     else if(sectionId === 'orders') { document.getElementById('pageTitle').innerText = "Quản lý Đơn hàng"; loadAdminOrders(); }
     else if(sectionId === 'products') { document.getElementById('pageTitle').innerText = "Quản lý Kính mắt"; loadProducts(); }
     else if(sectionId === 'categories') { document.getElementById('pageTitle').innerText = "Quản lý Danh mục"; loadAdminCategories(); }
+    else if(sectionId === 'coupons') { document.getElementById('pageTitle').innerText = "Quản lý mã giảm giá"; loadAdminCoupons(); }
   }
 
-  function logout() { localStorage.clear(); window.location.href = '/login'; }
+  function logout() {
+    fetch('/api/auth/logout', { method: 'POST', keepalive: true }).catch(() => {});
+    localStorage.clear();
+    window.location.href = '/login';
+  }
   function formatPrice(price) { return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(price); }
 
   function loadDashboardStats() {
@@ -491,7 +561,7 @@
   });
 
   function deleteProduct(id) {
-    Swal.fire({ title: 'Xóa sản phẩm?', icon: 'warning', showCancelButton: true, confirmButtonColor: '#e11d48', confirmButtonText: 'Xóa' })
+    Swal.fire({ title: 'Xóa sản phẩm?', icon: 'warning', showCancelButton: true, confirmButtonText: 'Xóa', confirmButtonColor: '#e11d48' })
             .then(r => { if(r.isConfirmed) fetch('/api/products/' + id, { method: 'DELETE' }).then(() => loadProducts()); });
   }
 
@@ -532,6 +602,151 @@
     Swal.fire({ title: 'Xóa danh mục?', icon: 'warning', showCancelButton: true, confirmButtonText: 'Xóa', confirmButtonColor: '#e11d48' })
             .then(r => { if(r.isConfirmed) fetch('/api/categories/' + id, { method: 'DELETE' }).then(() => loadAdminCategories()); });
   }
+
+  const couponType = document.getElementById('couponType');
+  const productCouponRows = document.getElementById('productCouponTableBody');
+  const shippingCouponRows = document.getElementById('shippingCouponTableBody');
+  let couponListRequest = 0;
+
+  function updateCouponForm() {
+    const isShipping = couponType.value === 'FREESHIP';
+    document.getElementById('couponDiscountPercentField').hidden = isShipping;
+    document.getElementById('couponMaxDiscountField').hidden = isShipping;
+    document.getElementById('discountPercent').disabled = isShipping;
+    document.getElementById('maxDiscountAmount').disabled = isShipping;
+  }
+
+  couponType.addEventListener('change', updateCouponForm);
+
+  function showCouponTableMessage(tbody, message) {
+    tbody.replaceChildren();
+    const cell = tbody.insertRow().insertCell();
+    cell.colSpan = 4;
+    cell.className = 'text-center py-4 text-muted';
+    cell.textContent = message;
+  }
+
+  function renderCouponRows(tbody, coupons, isShipping, today) {
+    if (!coupons.length) {
+      showCouponTableMessage(tbody, 'Chưa có voucher.');
+      return;
+    }
+
+    tbody.replaceChildren();
+    coupons.forEach(coupon => {
+      const row = tbody.insertRow();
+      const expiration = coupon.expirationDate;
+      const includedByDefault = isShipping && coupon.id == null && !expiration;
+      const hasTerms = coupon.minOrderValue != null
+              && (isShipping || (coupon.discountPercent != null && coupon.maxDiscountAmount != null));
+
+      const code = row.insertCell();
+      code.className = 'fw-bold';
+      code.textContent = coupon.code;
+
+      const terms = row.insertCell();
+      if (hasTerms) {
+        const minimum = 'Đơn từ ' + formatPrice(coupon.minOrderValue);
+        terms.textContent = isShipping
+                ? 'Miễn phí vận chuyển · ' + minimum
+                : 'Giảm ' + coupon.discountPercent + '% · Tối đa ' + formatPrice(coupon.maxDiscountAmount) + ' · ' + minimum;
+      } else {
+        terms.textContent = 'Chưa đủ thông tin';
+      }
+
+      const dateCell = row.insertCell();
+      dateCell.textContent = expiration ? expiration.split('-').reverse().join('/') : 'Chưa thiết lập';
+      if (includedByDefault) dateCell.textContent = 'Không giới hạn';
+
+      const status = document.createElement('span');
+      status.className = 'badge rounded-pill';
+      if (coupon.isActive === false) {
+        status.classList.add('text-bg-secondary');
+        status.textContent = 'Đã tắt';
+      } else if (expiration && expiration < today) {
+        status.classList.add('text-bg-danger');
+        status.textContent = 'Hết hạn';
+      } else if (coupon.isActive !== true || !hasTerms || (!expiration && !includedByDefault)) {
+        status.classList.add('text-bg-warning');
+        status.textContent = 'Chưa đủ thông tin';
+      } else {
+        status.classList.add('text-bg-success');
+        status.textContent = 'Đang hoạt động';
+      }
+      row.insertCell().appendChild(status);
+    });
+  }
+
+  async function loadAdminCoupons() {
+    const requestId = ++couponListRequest;
+    showCouponTableMessage(productCouponRows, 'Đang tải voucher…');
+    showCouponTableMessage(shippingCouponRows, 'Đang tải voucher…');
+
+    try {
+      const response = await fetch('/api/admin/coupons');
+      if (!response.ok) throw new Error('Không thể tải voucher.');
+      const coupons = await response.json();
+      if (!Array.isArray(coupons)) throw new Error('Dữ liệu voucher không hợp lệ.');
+      if (requestId !== couponListRequest) return;
+
+      const today = new Date().toLocaleDateString('en-GB', {
+        timeZone: 'Asia/Ho_Chi_Minh', day: '2-digit', month: '2-digit', year: 'numeric'
+      }).split('/').reverse().join('-');
+      renderCouponRows(productCouponRows, coupons.filter(coupon => coupon.couponType !== 'FREESHIP'), false, today);
+      renderCouponRows(shippingCouponRows, coupons.filter(coupon => coupon.couponType === 'FREESHIP'), true, today);
+    } catch (error) {
+      if (requestId !== couponListRequest) return;
+      showCouponTableMessage(productCouponRows, 'Không thể tải voucher.');
+      showCouponTableMessage(shippingCouponRows, 'Không thể tải voucher.');
+    }
+  }
+
+  document.getElementById('couponForm').addEventListener('submit', async function(event) {
+    event.preventDefault();
+
+    const form = event.currentTarget;
+    const fields = new FormData(form);
+    const code = fields.get('code').trim().toUpperCase();
+    if (!code) {
+      Swal.fire('Thiếu thông tin', 'Vui lòng nhập mã giảm giá.', 'warning');
+      return;
+    }
+
+    const type = fields.get('couponType');
+    const isProductDiscount = type === 'PRODUCT_DISCOUNT';
+    const button = form.querySelector('button[type="submit"]');
+    button.disabled = true;
+
+    try {
+      const response = await fetch('/api/admin/coupons', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          code,
+          couponType: type,
+          discountPercent: isProductDiscount ? Number(fields.get('discountPercent')) : null,
+          minOrderValue: Number(fields.get('minOrderValue')),
+          maxDiscountAmount: isProductDiscount ? Number(fields.get('maxDiscountAmount')) : null,
+          expirationDate: fields.get('expirationDate'),
+          isActive: true
+        })
+      });
+
+      if (!response.ok) {
+        const error = await response.json().catch(() => ({}));
+        throw new Error(error.message || error.detail || 'Không thể lưu mã giảm giá.');
+      }
+
+      form.reset();
+      updateCouponForm();
+      loadAdminCoupons();
+      Swal.fire('Đã tạo mã', `Mã ${code} đã được lưu.`, 'success');
+    } catch (error) {
+      Swal.fire('Lỗi', error.message, 'error');
+    } finally {
+      button.disabled = false;
+    }
+  });
 </script>
 </body>
 </html>

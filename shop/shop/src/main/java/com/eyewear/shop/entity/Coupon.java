@@ -2,6 +2,9 @@ package com.eyewear.shop.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
 import java.math.BigDecimal;
 import java.time.LocalDate;
 
@@ -14,16 +17,27 @@ public class Coupon {
     private Long id;
 
     @Column(nullable = false, unique = true)
-    private String code; // Ví dụ: GIAM10, FREESHIP
+    private String code;
 
-    private Integer discountPercent; // % giảm giá (VD: 10%)
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.VARCHAR)
+    @Column(name = "coupon_type", length = 32)
+    private CouponType couponType;
 
-    private BigDecimal minOrderValue; // Đơn tối thiểu để áp dụng (VD: 500.000đ)
-
-    private BigDecimal maxDiscountAmount; // Giảm tối đa (VD: 100.000đ)
-
-    private LocalDate expirationDate; // Ngày hết hạn
+    private Integer discountPercent;
+    private BigDecimal minOrderValue;
+    private BigDecimal maxDiscountAmount;
+    private LocalDate expirationDate;
 
     @Builder.Default
     private Boolean isActive = true;
+
+    public CouponType getCouponType() {
+        return couponType == null ? CouponType.PRODUCT_DISCOUNT : couponType;
+    }
+
+    public enum CouponType {
+        PRODUCT_DISCOUNT,
+        FREESHIP
+    }
 }

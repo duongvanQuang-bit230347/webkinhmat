@@ -135,7 +135,7 @@
                 <div class="d-flex justify-content-between align-items-center pt-3 border-top mt-3">
                     <button class="btn btn-sm btn-outline-danger rounded-pill px-3" onclick="clearCart()"><i class="fas fa-trash me-1"></i> Xóa giỏ hàng</button>
                     <div class="fw-bold fs-5">
-                        Tổng tiền: <span id="cartTotal" class="text-danger fw-extrabold">0đ</span>
+                        Tạm tính sản phẩm: <span id="cartTotal" class="text-danger fw-extrabold">0đ</span>
                     </div>
                 </div>
             </div>
@@ -179,48 +179,186 @@
                         <input type="number" step="0.5" class="form-control" id="pd" placeholder="Khoảng cách đồng tử PD (VD: 62.5)">
                     </div>
 
-                    <button type="submit" class="btn-checkout" id="btnSubmit">XÁC NHẬN ĐẶT HÀNG (COD)</button>
+                    <div id="voucherChoices" class="mb-3">
+                        <p id="voucherStatus" class="small text-muted mb-2" role="status"></p>
+                        <button type="button" id="retryVouchers" class="btn btn-sm btn-outline-dark" hidden>
+                            Thử tải lại ưu đãi
+                        </button>
+                        <div id="voucherOptions" hidden>
+                            <div class="mb-3">
+                                <label for="couponCode" class="form-label fw-bold">Voucher giảm giá sản phẩm</label>
+                                <select id="couponCode" class="form-select">
+                                    <option value="">Không dùng voucher</option>
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label for="shippingCouponCode" class="form-label fw-bold">Voucher freeship</label>
+                                <select id="shippingCouponCode" class="form-select">
+                                    <option value="">Không dùng voucher</option>
+                                </select>
+                            </div>
+                            <div class="bg-light rounded-3 p-3" aria-live="polite">
+                                <div class="d-flex justify-content-between">
+                                    <span>Tiền sản phẩm</span><span id="voucherSubtotal"></span>
+                                </div>
+                                <div class="d-flex justify-content-between">
+                                    <span>Phí vận chuyển</span><span id="shippingFee"></span>
+                                </div>
+                                <div class="d-flex justify-content-between">
+                                    <span>Giảm giá sản phẩm</span><span id="productSavings"></span>
+                                </div>
+                                <div class="d-flex justify-content-between">
+                                    <span>Giảm phí vận chuyển</span><span id="shippingSavings"></span>
+                                </div>
+                                <div class="d-flex justify-content-between fw-bold border-top mt-2 pt-2">
+                                    <span>Thanh toán COD dự kiến</span><span id="estimatedCod"></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn-checkout" id="btnSubmit" disabled>XÁC NHẬN ĐẶT HÀNG (COD)</button>
                 </form>
             </div>
         </div>
     </div>
 </div>
-
 <script>
     const userId = localStorage.getItem('userId');
-    if(!userId) {
-        Swal.fire('Lỗi', 'Vui lòng đăng nhập', 'error').then(() => window.location.href='/login');
+    if (!userId) {
+        Swal.fire('Lỗi', 'Vui lòng đăng nhập', 'error')
+            .then(() => window.location.href = '/login');
     } else {
         document.getElementById('cName').value = localStorage.getItem('fullName') || '';
     }
 
+    const formatCurrency = new Intl.NumberFormat('vi-VN', {
+        style: 'currency',
+        currency: 'VND'
+    });
+
+    const productVoucher = document.getElementById('couponCode');
+    const shippingVoucher = document.getElementById('shippingCouponCode');
+    const voucherChoices = document.getElementById('voucherChoices');
+    const voucherOptions = document.getElementById('voucherOptions');
+    const voucherStatus = document.getElementById('voucherStatus');
+    const retryVouchers = document.getElementById('retryVouchers');
+
+    let voucherQuote = null;
+    let cartReady = false;
+    let placingOrder = false;
+    let cartRequest;
+
+    productVoucher.addEventListener('change', updateVoucherSummary);
+    shippingVoucher.addEventListener('change', updateVoucherSummary);
+    retryVouchers.addEventListener('click', loadCart);
+
+    function setVoucherOptions(select, offers) {
+        const previousCode = select.value;
+        const placeholder = offers.length ? 'Không dùng voucher' : 'Chưa có voucher phù hợp';
+        select.replaceChildren(new Option(placeholder, ''));
+
+        for (const offer of offers) {
+            const label = offer.label || offer.code;
+            const discount = formatCurrency.format(offer.discountAmount);
+            select.add(new Option(label + ' (−' + discount + ')', offer.code));
+        }
+
+        if (offers.some(offer => offer.code === previousCode)) {
+            select.value = previousCode;
+        }
+
+        select.disabled = offers.length === 0;
+    }
+
+    function updateVoucherSummary() {
+        if (!voucherQuote) return;
+
+        const { subtotal, shippingFee, productVouchers, shippingVouchers } = voucherQuote;
+
+        const productSavings = Number(productVouchers.find(
+            offer => offer.code === productVoucher.value
+        )?.discountAmount || 0);
+
+        const shippingSavings = Number(shippingVouchers.find(
+            offer => offer.code === shippingVoucher.value
+        )?.discountAmount || 0);
+
+        const total = Number(subtotal) + Number(shippingFee) - productSavings - shippingSavings;
+
+        document.getElementById('voucherSubtotal').innerText = formatCurrency.format(subtotal);
+        document.getElementById('shippingFee').innerText = formatCurrency.format(shippingFee);
+        document.getElementById('productSavings').innerText = '−' + formatCurrency.format(productSavings);
+        document.getElementById('shippingSavings').innerText = '−' + formatCurrency.format(shippingSavings);
+        document.getElementById('estimatedCod').innerText = formatCurrency.format(total);
+    }
+
+    function isValidVoucherQuote(quote) {
+        const isMoney = amount => Number.isFinite(amount) && amount >= 0;
+
+        const isValidList = (offers, maximum) => Array.isArray(offers) && offers.every(offer =>
+            offer && typeof offer.code === 'string' && offer.code.trim() !== '' &&
+            (offer.label == null || typeof offer.label === 'string') &&
+            isMoney(offer.discountAmount) && offer.discountAmount <= maximum
+        );
+
+        return quote && isMoney(quote.subtotal) && isMoney(quote.shippingFee) &&
+            isValidList(quote.productVouchers, quote.subtotal) &&
+            isValidList(quote.shippingVouchers, quote.shippingFee);
+    }
+
     function loadCart() {
-        fetch('/api/cart/user/' + userId)
-            .then(res => res.json())
-            .then(items => {
+        if (!userId) return;
+
+        cartRequest?.abort();
+        cartRequest = new AbortController();
+        const { signal } = cartRequest;
+
+        voucherQuote = null;
+        cartReady = false;
+        voucherChoices.hidden = false;
+        voucherOptions.hidden = true;
+        productVoucher.disabled = true;
+        shippingVoucher.disabled = true;
+        retryVouchers.hidden = true;
+        voucherStatus.innerText = 'Đang tải giỏ hàng và ưu đãi…';
+        document.getElementById('btnSubmit').disabled = true;
+
+        fetch('/api/cart/user/' + userId, { signal })
+            .then(res => {
+                if (!res.ok) throw new Error('Không thể tải giỏ hàng.');
+                return res.json();
+            })
+            .then(async items => {
+                if (signal.aborted) return;
+
+                if (!Array.isArray(items)) {
+                    throw new Error('Dữ liệu giỏ hàng không hợp lệ.');
+                }
+
                 const tbody = document.getElementById('cartBody');
                 tbody.innerHTML = '';
                 let total = 0;
                 let hasKinhCan = false;
 
-                if(items.length === 0) {
+                if (items.length === 0) {
                     tbody.innerHTML = '<tr><td class="text-center text-muted py-5"><i class="fas fa-shopping-bag fs-1 mb-3 text-secondary"></i><br>Giỏ hàng của bạn đang trống!</td></tr>';
                     document.getElementById('btnSubmit').disabled = true;
                     document.getElementById('cartTotal').innerText = '0đ';
                     document.getElementById('prescriptionToggleWrapper').style.display = 'none';
+                    voucherChoices.hidden = true;
                     return;
                 }
-
-                document.getElementById('btnSubmit').disabled = false;
 
                 items.forEach(item => {
                     const p = item.product;
                     total += p.price * item.quantity;
                     const img = p.imageUrl ? p.imageUrl : 'https://images.unsplash.com/photo-1577803645773-f96470509666?w=100&q=80';
-                    const price = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(p.price);
+                    const price = formatCurrency.format(p.price);
 
                     const catName = p.category ? p.category.name.toLowerCase() : '';
                     const prodName = p.name.toLowerCase();
+
                     if (catName.includes('cận') || prodName.includes('cận')) {
                         hasKinhCan = true;
                     }
@@ -233,13 +371,15 @@
                                 <div class="text-muted small">${price} × ${item.quantity}</div>
                             </td>
                             <td class="text-end">
-                                <button class="btn btn-sm btn-light text-danger rounded-circle" onclick="removeItem(${item.id})"><i class="fas fa-trash-alt"></i></button>
+                                <button class="btn btn-sm btn-light text-danger rounded-circle" onclick="removeItem(${item.id})">
+                                    <i class="fas fa-trash-alt"></i>
+                                </button>
                             </td>
                         </tr>
                     `;
                 });
 
-                document.getElementById('cartTotal').innerText = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(total);
+                document.getElementById('cartTotal').innerText = formatCurrency.format(total);
 
                 const toggleWrapper = document.getElementById('prescriptionToggleWrapper');
                 if (hasKinhCan) {
@@ -249,18 +389,66 @@
                     document.getElementById('checkPrescription').checked = false;
                     togglePrescription();
                 }
+
+                try {
+                    const voucherRes = await fetch('/api/vouchers/cart/' + userId, { signal });
+
+                    if (!voucherRes.ok) {
+                        throw new Error('Không thể tải ưu đãi.');
+                    }
+
+                    const quote = await voucherRes.json();
+                    if (signal.aborted) return;
+
+                    if (!isValidVoucherQuote(quote)) {
+                        throw new Error('Dữ liệu ưu đãi không hợp lệ.');
+                    }
+
+                    setVoucherOptions(productVoucher, quote.productVouchers);
+                    setVoucherOptions(shippingVoucher, quote.shippingVouchers);
+                    voucherQuote = quote;
+                    updateVoucherSummary();
+                    voucherStatus.innerText = '';
+                    voucherOptions.hidden = false;
+                } catch (error) {
+                    if (signal.aborted) return;
+
+                    voucherQuote = null;
+                    productVoucher.disabled = true;
+                    shippingVoucher.disabled = true;
+                    voucherStatus.innerText =
+                        'Chưa tải được voucher. Bạn vẫn có thể đặt COD không dùng voucher. Số tiền phải trả sẽ hiển thị sau khi đặt.';
+                    retryVouchers.hidden = false;
+                }
+
+                cartReady = true;
+                document.getElementById('btnSubmit').disabled = placingOrder;
+            })
+            .catch(error => {
+                if (signal.aborted) return;
+
+                voucherStatus.innerText = 'Không thể tải giỏ hàng. Vui lòng thử lại.';
+                retryVouchers.hidden = false;
             });
     }
 
     function removeItem(itemId) {
-        fetch('/api/cart/items/' + itemId, { method: 'DELETE' }).then(() => loadCart());
+        fetch('/api/cart/items/' + itemId, { method: 'DELETE' })
+            .then(() => loadCart());
     }
 
     function clearCart() {
         Swal.fire({
-            title: 'Xóa toàn bộ giỏ hàng?', icon: 'warning', showCancelButton: true, confirmButtonText: 'Xóa', confirmButtonColor: '#e11d48'
-        }).then(r => {
-            if(r.isConfirmed) fetch('/api/cart/user/' + userId, { method: 'DELETE' }).then(() => loadCart());
+            title: 'Xóa toàn bộ giỏ hàng?',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonText: 'Xóa',
+            confirmButtonColor: '#0f172a'
+        }).then(result => {
+            if (result.isConfirmed) {
+                fetch('/api/cart/user/' + userId, { method: 'DELETE' })
+                    .then(() => loadCart());
+            }
         });
     }
 
@@ -271,7 +459,10 @@
 
     document.getElementById('checkoutForm').addEventListener('submit', async function(e) {
         e.preventDefault();
+        if (!cartReady || placingOrder) return;
 
+        const couponCode = voucherQuote ? productVoucher.value || null : null;
+        const shippingCouponCode = voucherQuote ? shippingVoucher.value || null : null;
         const name = document.getElementById('cName').value.trim();
         const phone = document.getElementById('cPhone').value.trim();
         const address = document.getElementById('cAddress').value.trim();
@@ -279,22 +470,35 @@
         const pNameInput = document.getElementById('pName').value.trim();
 
         if (!name || !phone || !address) {
-            Swal.fire('Thiếu thông tin', 'Vui lòng điền đầy đủ Tên, Số điện thoại và Địa chỉ giao hàng.', 'warning');
+            Swal.fire(
+                'Thiếu thông tin',
+                'Vui lòng điền đầy đủ Tên, Số điện thoại và Địa chỉ giao hàng.',
+                'warning'
+            );
             return;
         }
 
         const phoneRegex = /^(03|05|07|08|09|01[2|6|8|9])+([0-9]{8})$/;
         if (!phoneRegex.test(phone)) {
-            Swal.fire('Sai định dạng', 'Vui lòng nhập đúng số điện thoại di động Việt Nam (VD: 0912345678).', 'warning');
+            Swal.fire(
+                'Sai định dạng',
+                'Vui lòng nhập đúng số điện thoại di động Việt Nam (VD: 0912345678).',
+                'warning'
+            );
             return;
         }
 
         if (isPrescription && !pNameInput) {
-            Swal.fire('Thiếu thông tin', 'Vui lòng nhập Tên lưu sổ độ kính (VD: Độ tháng 10).', 'warning');
+            Swal.fire(
+                'Thiếu thông tin',
+                'Vui lòng nhập Tên lưu sổ độ kính (VD: Độ tháng 10).',
+                'warning'
+            );
             return;
         }
 
         const btn = document.getElementById('btnSubmit');
+        placingOrder = true;
         btn.disabled = true;
         btn.innerText = 'ĐANG XỬ LÝ...';
 
@@ -315,45 +519,75 @@
 
                 const pRes = await fetch('/api/prescriptions/user/' + userId, {
                     method: 'POST',
-                    headers: {'Content-Type': 'application/json'},
+                    headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(pData)
                 });
-                if(!pRes.ok) throw new Error("Lỗi khi lưu thông tin độ kính!");
+
+                if (!pRes.ok) throw new Error('Lỗi khi lưu thông tin độ kính!');
+
                 const savedPrescription = await pRes.json();
                 prescriptionId = savedPrescription.id;
             }
 
             const orderData = {
                 customerName: name,
-                phone: phone,
+                phone,
                 shippingAddress: address,
                 note: document.getElementById('cNote').value.trim(),
-                prescriptionId: prescriptionId
+                couponCode,
+                shippingCouponCode,
+                prescriptionId
             };
 
             const orderRes = await fetch('/api/orders/checkout-cart/user/' + userId, {
                 method: 'POST',
-                headers: {'Content-Type': 'application/json'},
+                headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(orderData)
             });
 
-            if(!orderRes.ok) {
-                const err = await orderRes.json();
-                throw new Error(err.message || "Lỗi đặt hàng!");
+            if (!orderRes.ok) {
+                const err = await orderRes.json().catch(() => ({}));
+
+                if (orderRes.status === 400 && (couponCode || shippingCouponCode)) {
+                    loadCart();
+                    const detail = err?.detail || err?.message;
+                    throw new Error(detail && detail !== 'Bad Request'
+                        ? detail
+                        : 'Voucher đã chọn không còn áp dụng được. Vui lòng kiểm tra lại.');
+                }
+
+                throw new Error(err.message || 'Lỗi đặt hàng!');
+            }
+
+            const order = await orderRes.json().catch(() => null);
+            let receipt = '';
+
+            if (order?.totalAmount != null) {
+                const savings = Number(order.discountAmount || 0)
+                    + Number(order.shippingDiscountAmount || 0);
+
+                receipt = 'Thanh toán COD: ' + formatCurrency.format(order.totalAmount);
+
+                if (savings > 0) {
+                    receipt = 'Đã giảm ' + formatCurrency.format(savings) + '. ' + receipt;
+                }
             }
 
             Swal.fire({
                 icon: 'success',
                 title: 'Đặt hàng thành công!',
                 text: 'Cảm ơn bạn đã tin tưởng EYEWEAR. Đơn hàng của bạn đã được ghi nhận!',
+                footer: receipt,
                 confirmButtonColor: '#0f172a'
             }).then(() => {
                 window.location.href = '/profile';
             });
 
-        } catch(error) {
+        } catch (error) {
             Swal.fire('Thất bại', error.message, 'error');
-            btn.disabled = false; btn.innerText = 'XÁC NHẬN ĐẶT HÀNG (COD)';
+            placingOrder = false;
+            btn.disabled = !cartReady;
+            btn.innerText = 'XÁC NHẬN ĐẶT HÀNG (COD)';
         }
     });
 

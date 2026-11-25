@@ -4,7 +4,6 @@ import lombok.Data;
 import java.util.List;
 
 public class OrderDTO {
-
     @Data
     public static class CheckoutRequest {
         private Long userId;
@@ -13,6 +12,8 @@ public class OrderDTO {
         private String shippingAddress;
         private String note;
         private List<OrderItem> items;
+        private String couponCode;
+        private String shippingCouponCode;
     }
 
     @Data
@@ -20,7 +21,6 @@ public class OrderDTO {
         private Long productId;
         private Integer quantity;
 
-        // Thông số mắt kính gửi từ giao diện lên
         private Boolean hasPrescription;
         private Double leftEyeSph;
         private Double leftEyeCyl;
@@ -30,14 +30,15 @@ public class OrderDTO {
         private Integer rightEyeAxis;
         private Double pd;
     }
+
     @Data
     public static class CartCheckoutRequest {
         private String customerName;
         private String phone;
         private String shippingAddress;
         private String note;
-
-        // Nếu khách muốn áp dụng sổ độ kính cho đơn hàng này
         private Long prescriptionId;
+        private String couponCode;
+        private String shippingCouponCode;
     }
 }

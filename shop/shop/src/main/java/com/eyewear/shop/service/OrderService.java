@@ -21,6 +21,7 @@ public class OrderService {
     private final ProductRepository productRepo;
     private final CartItemRepository cartRepo;
     private final PrescriptionRepository prescriptionRepo;
+    private final CouponService couponService;
 
     @Transactional
     public Order createOrder(CheckoutRequest req) {
@@ -37,11 +38,13 @@ public class OrderService {
 
         for (OrderItem item : req.getItems()) {
             Product p = productRepo.findById(item.getProductId())
-                    .orElseThrow(() -> new RuntimeException("Không tìm thấy sản phẩm ID: " + item.getProductId()));
+                    .orElseThrow(() -> new RuntimeException(
+                            "Không tìm thấy sản phẩm ID: " + item.getProductId()));
 
             if (p.getStockQuantity() < item.getQuantity()) {
                 throw new RuntimeException("Sản phẩm [" + p.getName() + "] không đủ số lượng!");
             }
+
             p.setStockQuantity(p.getStockQuantity() - item.getQuantity());
             productRepo.save(p);
 
@@ -62,9 +65,11 @@ public class OrderService {
                     .rightEyeAxis(item.getRightEyeAxis())
                     .pd(item.getPd())
                     .build();
+
             details.add(detail);
         }
-        order.setTotalAmount(total);
+
+        applyVouchers(order, req.getCouponCode(), req.getShippingCouponCode(), total);
         order.setOrderDetails(details);
         return orderRepo.save(order);
     }
@@ -72,7 +77,9 @@ public class OrderService {
     @Transactional
     public Order checkoutFromCart(Long userId, CartCheckoutRequest req) {
         List<CartItem> cartItems = cartRepo.findByUserId(userId);
-        if (cartItems.isEmpty()) throw new RuntimeException("Giỏ hàng đang trống!");
+        if (cartItems.isEmpty()) {
+            throw new RuntimeException("Giỏ hàng đang trống!");
+        }
 
         Order order = Order.builder()
                 .userId(userId)
@@ -92,9 +99,11 @@ public class OrderService {
 
         for (CartItem item : cartItems) {
             Product prod = item.getProduct();
+
             if (prod.getStockQuantity() < item.getQuantity()) {
                 throw new RuntimeException("Sản phẩm [" + prod.getName() + "] không đủ số lượng!");
             }
+
             prod.setStockQuantity(prod.getStockQuantity() - item.getQuantity());
             productRepo.save(prod);
 
@@ -118,26 +127,44 @@ public class OrderService {
                 detail.setRightEyeAxis(p.getRightEyeAxis());
                 detail.setPd(p.getPd());
             }
+
             details.add(detail);
         }
-        order.setTotalAmount(total);
+
+        applyVouchers(order, req.getCouponCode(), req.getShippingCouponCode(), total);
         order.setOrderDetails(details);
         orderRepo.save(order);
         cartRepo.deleteAllByUserId(userId);
         return order;
     }
 
+    private void applyVouchers(Order order, String couponCode,
+                               String shippingCouponCode, BigDecimal subtotal) {
+        CouponService.Pricing pricing = couponService.price(
+                couponCode, shippingCouponCode, subtotal);
+
+        order.setOriginalAmount(subtotal);
+        order.setCouponCode(pricing.couponCode());
+        order.setDiscountAmount(pricing.productDiscount());
+        order.setShippingFee(pricing.shippingFee());
+        order.setShippingCouponCode(pricing.shippingCouponCode());
+        order.setShippingDiscountAmount(pricing.shippingDiscount());
+        order.setTotalAmount(subtotal.add(pricing.shippingFee())
+                .subtract(pricing.productDiscount())
+                .subtract(pricing.shippingDiscount()));
+    }
+
     public List<Order> getOrdersByUser(Long userId) {
         return orderRepo.findByUserIdOrderByCreatedAtDesc(userId);
     }
 
-    // --- HÀM MỚI CHO ADMIN ---
     public List<Order> getAllOrders() {
         return orderRepo.findAllByOrderByCreatedAtDesc();
     }
 
     public Order getOrderDetails(Long orderId) {
-        return orderRepo.findById(orderId).orElseThrow(() -> new RuntimeException("Không tìm thấy đơn hàng"));
+        return orderRepo.findById(orderId)
+                .orElseThrow(() -> new RuntimeException("Không tìm thấy đơn hàng"));
     }
 
     @Transactional
@@ -146,11 +173,13 @@ public class OrderService {
         if (order.getStatus() != Order.OrderStatus.PENDING) {
             throw new RuntimeException("Chỉ được hủy đơn khi đang chờ xác nhận!");
         }
+
         for (OrderDetail detail : order.getOrderDetails()) {
             Product prod = detail.getProduct();
             prod.setStockQuantity(prod.getStockQuantity() + detail.getQuantity());
             productRepo.save(prod);
         }
+
         order.setStatus(Order.OrderStatus.CANCELLED);
         return orderRepo.save(order);
     }
