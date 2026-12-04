@@ -271,6 +271,7 @@
         </div>
       </div>
     </div>
+    <div th:replace="~{admin-dashboard :: dashboard}"></div>
   </div>
 
   <div id="ordersSection" class="section-content d-none">
@@ -464,6 +465,7 @@
   function formatPrice(price) { return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(price); }
 
   function loadDashboardStats() {
+    window.loadDashboardReport?.();
     fetch('/api/admin/dashboard/stats').then(res => res.json()).then(data => {
       document.getElementById('statRevenue').innerText = formatPrice(data.totalRevenue || 0);
       document.getElementById('statPending').innerText = data.pendingOrders || 0;

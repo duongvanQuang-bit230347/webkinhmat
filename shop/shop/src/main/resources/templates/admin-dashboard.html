@@ -1,0 +1,536 @@
+<!doctype html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <title>Báo cáo EYEWEAR</title>
+</head>
+<body>
+<div id="dashboardReports" class="mt-4" th:fragment="dashboard">
+    <style>
+        #dashboardReports .report-card {
+            background: #fff;
+            color: #0f172a;
+            border: 1px solid #e2e8f0;
+            border-radius: 1rem;
+            padding: clamp(1rem, 2vw, 1.4rem);
+            height: 100%;
+            box-shadow: 0 8px 24px rgba(15, 23, 42, .04);
+            min-width: 0;
+        }
+        #dashboardReports .report-button { background: #e11d48; color: #fff; }
+        #dashboardReports .report-button:hover { background: #be123c; color: #fff; }
+        #dashboardReports .report-kpi {
+            font-size: clamp(1.15rem, 2vw, 1.6rem);
+            font-weight: 800;
+            overflow-wrap: anywhere;
+        }
+        #dashboardReports .report-revenue { background: linear-gradient(145deg, #fff1f2, #fff 82%); }
+        #dashboardReports .report-orders { background: linear-gradient(145deg, #ecfdf5, #fff 82%); }
+        #dashboardReports .report-average { background: linear-gradient(145deg, #eff6ff, #fff 82%); }
+        #dashboardReports .report-customers { background: linear-gradient(145deg, #f5f3ff, #fff 82%); }
+        #dashboardReports .report-change-positive { color: #047857; }
+        #dashboardReports .report-change-negative { color: #be123c; }
+        #dashboardReports .report-chart-scroll { overflow-x: auto; }
+        #dashboardReports .report-bars {
+            display: grid;
+            grid-auto-flow: column;
+            grid-auto-columns: minmax(3.1rem, 1fr);
+            width: max-content;
+            min-width: 100%;
+            gap: .55rem;
+            list-style: none;
+            margin: 0;
+            padding: 0 0 .3rem;
+        }
+        #dashboardReports .report-bars li {
+            display: grid;
+            grid-template-rows: 1.5rem 10rem 1.7rem;
+            align-items: center;
+            text-align: center;
+            font-size: .75rem;
+        }
+        #dashboardReports .report-plot {
+            height: 100%;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            border-bottom: 1px solid #e2e8f0;
+            background: repeating-linear-gradient(to top, transparent 0 calc(25% - 1px), #eef2f7 calc(25% - 1px) 25%);
+        }
+        #dashboardReports .report-bar {
+            width: min(74%, 2.3rem);
+            background: linear-gradient(180deg, #fb7185, #e11d48);
+            border-radius: .5rem .5rem 0 0;
+            transform-origin: bottom;
+            animation: report-rise .4s ease-out;
+        }
+        @keyframes report-rise {
+            from { transform: scaleY(0); }
+            to { transform: scaleY(1); }
+        }
+        #dashboardReports .report-line { display: block; width: 100%; height: 220px; }
+        #dashboardReports .report-leaders { list-style: none; padding: 0; margin: 0; }
+        #dashboardReports .report-leaders li + li { margin-top: .95rem; }
+        #dashboardReports .report-leader-track {
+            background: #eef2ff;
+            height: .48rem;
+            border-radius: 1rem;
+            margin-top: .35rem;
+        }
+        #dashboardReports .report-leader-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #4f46e5, #818cf8);
+            border-radius: inherit;
+            transition: width .35s ease-out;
+        }
+        #dashboardReports .report-number {
+            text-align: right;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+        }
+        #dashboardReports .report-table td:not(:first-child) { min-width: 5rem; }
+        #dashboardReports .report-rankings td:nth-child(2) {
+            min-width: 8rem;
+            overflow-wrap: anywhere;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            #dashboardReports .report-bar { animation: none; }
+            #dashboardReports .report-leader-bar { transition: none; }
+        }
+    </style>
+
+    <h2 class="h4 fw-bold mb-3">Báo cáo kinh doanh theo kỳ</h2>
+    <form id="reportFilters" class="report-card mb-3" aria-label="Lọc báo cáo theo tháng">
+        <div class="row g-2 align-items-end">
+            <div class="col-6 col-sm-auto">
+                <label for="reportFrom" class="form-label small fw-bold">Từ tháng</label>
+                <input type="month" id="reportFrom" class="form-control" required>
+            </div>
+            <div class="col-6 col-sm-auto">
+                <label for="reportTo" class="form-label small fw-bold">Đến tháng</label>
+                <input type="month" id="reportTo" class="form-control" required>
+            </div>
+            <div class="col-12 col-sm-auto">
+                <button type="submit" class="btn report-button">Xem báo cáo</button>
+                <button type="button" id="reportDefault" class="btn btn-outline-secondary">6 tháng gần nhất</button>
+            </div>
+        </div>
+    </form>
+
+    <p id="reportStatus" class="alert alert-light" role="status" hidden></p>
+    <div id="reportResults" hidden>
+        <p id="reportPeriod" class="small text-secondary mb-2"></p>
+        <div class="row g-3 mb-3">
+            <div class="col-6 col-xl-3"><div class="report-card report-revenue">
+                <div class="small text-secondary mb-1">Tổng doanh thu</div>
+                <div id="reportRevenue" class="report-kpi"></div>
+                <div id="reportRevenueChange" class="small text-secondary mt-1"></div>
+            </div></div>
+            <div class="col-6 col-xl-3"><div class="report-card report-orders">
+                <div class="small text-secondary mb-1">Đơn hoàn thành</div>
+                <div id="reportOrders" class="report-kpi"></div>
+            </div></div>
+            <div class="col-6 col-xl-3"><div class="report-card report-average">
+                <div class="small text-secondary mb-1">Giá trị đơn trung bình</div>
+                <div id="reportAverage" class="report-kpi"></div>
+            </div></div>
+            <div class="col-6 col-xl-3"><div class="report-card report-customers">
+                <div class="small text-secondary mb-1">Khách có đơn hoàn thành</div>
+                <div id="reportCustomers" class="report-kpi"></div>
+            </div></div>
+        </div>
+
+        <div class="row g-3 mb-3">
+            <div class="col-xl-7"><section class="report-card">
+                <h3 class="h5 fw-bold mb-1">Doanh thu theo tháng</h3>
+                <p class="small text-secondary mb-3">Tổng tiền đơn hoàn thành · VNĐ</p>
+                <div class="report-chart-scroll" tabindex="0" aria-label="So sánh doanh thu các tháng">
+                    <ul id="reportBars" class="report-bars"></ul>
+                </div>
+            </section></div>
+            <div class="col-xl-5"><section class="report-card">
+                <h3 class="h5 fw-bold mb-1">Xu hướng đơn hoàn thành</h3>
+                <p class="small text-secondary mb-2">Số đơn theo tháng tạo</p>
+                <canvas id="reportOrderChart" class="report-line" role="img"
+                        aria-label="Biểu đồ đường số đơn hoàn thành. Giá trị chính xác ở bảng Số liệu từng tháng."></canvas>
+            </section></div>
+        </div>
+
+        <div class="row g-3 mb-3">
+            <div class="col-xl-7"><section class="report-card">
+                <h3 class="h5 fw-bold">Số liệu từng tháng</h3>
+                <div class="table-responsive">
+                    <table class="table report-table table-sm align-middle mb-0">
+                        <thead>
+                        <tr>
+                            <th scope="col">Tháng</th>
+                            <th scope="col" class="report-number">Doanh thu</th>
+                            <th scope="col" class="report-number">Đơn hoàn thành</th>
+                        </tr>
+                        </thead>
+                        <tbody id="reportMonths"></tbody>
+                    </table>
+                </div>
+            </section></div>
+            <div class="col-xl-5"><section class="report-card">
+                <h3 class="h5 fw-bold mb-1">Top 5 sản phẩm theo số lượng</h3>
+                <p class="small text-secondary mb-3">Số sản phẩm bán trong kỳ</p>
+                <ol id="reportLeaders" class="report-leaders"></ol>
+                <p id="reportLeadersEmpty" class="small text-secondary mb-0" hidden>Chưa có sản phẩm bán trong kỳ.</p>
+            </section></div>
+        </div>
+
+        <div class="row g-3 mb-3">
+            <div class="col-xl-6"><section class="report-card">
+                <h3 class="h5 fw-bold">Top 10 sản phẩm bán chạy</h3>
+                <div class="table-responsive">
+                    <table class="table report-table report-rankings table-sm align-middle mb-0">
+                        <thead>
+                        <tr>
+                            <th scope="col">Hạng</th>
+                            <th scope="col">Sản phẩm</th>
+                            <th scope="col" class="report-number">Đã bán</th>
+                            <th scope="col" class="report-number">Doanh thu gộp</th>
+                        </tr>
+                        </thead>
+                        <tbody id="reportProducts"></tbody>
+                    </table>
+                </div>
+            </section></div>
+            <div class="col-xl-6"><section class="report-card">
+                <h3 class="h5 fw-bold">Top 10 khách hàng VIP</h3>
+                <div class="table-responsive">
+                    <table class="table report-table report-rankings table-sm align-middle mb-0">
+                        <thead>
+                        <tr>
+                            <th scope="col">Hạng</th>
+                            <th scope="col">Khách hàng</th>
+                            <th scope="col" class="report-number">Đơn hoàn thành</th>
+                            <th scope="col" class="report-number">Tổng chi tiêu</th>
+                        </tr>
+                        </thead>
+                        <tbody id="reportVip"></tbody>
+                    </table>
+                </div>
+            </section></div>
+        </div>
+
+        <p class="small text-secondary mb-0">
+            Doanh thu lấy tổng tiền thanh toán của đơn hoàn thành, theo tháng tạo đơn.
+            Doanh thu gộp sản phẩm tính trước giảm giá và phí vận chuyển.
+            Cả hai tính đơn vãng lai. Số khách và bảng VIP chỉ tính tài khoản khách hàng hiện có.
+            Bảng VIP xếp theo tổng chi tiêu.
+        </p>
+        <p class="small text-secondary mt-1 mb-0">
+            Kỳ trước có cùng số tháng. Nếu kỳ báo cáo kết thúc trong tháng này,
+            hai kỳ được tính đến ngày và giờ tương ứng theo giờ Việt Nam.
+        </p>
+    </div>
+
+    <script>
+        (() => {
+            const dashboard = document.getElementById('dashboardReports');
+            const el = id => dashboard.querySelector('#' + id);
+            const form = el('reportFilters');
+            const from = el('reportFrom');
+            const to = el('reportTo');
+            const results = el('reportResults');
+            const status = el('reportStatus');
+            const currency = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' });
+            const number = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 1 });
+            const compact = new Intl.NumberFormat('vi-VN', { notation: 'compact', maximumFractionDigits: 1 });
+            const orderCanvas = el('reportOrderChart');
+            let visibleMonths = [];
+            let pending;
+            let applied = ['', ''];
+            let started = false;
+
+            const monthLabel = value => value.split('-').reverse().join('/');
+
+            function redrawOrders() {
+                drawOrdersChart(orderCanvas, visibleMonths);
+            }
+
+            if (typeof ResizeObserver === 'function') {
+                new ResizeObserver(redrawOrders).observe(orderCanvas);
+            } else {
+                window.addEventListener('resize', redrawOrders);
+            }
+
+            function drawOrdersChart(canvas, months) {
+                const { width, height } = canvas.getBoundingClientRect();
+                if (width <= 0 || height <= 0) return;
+
+                const ctx = canvas.getContext('2d');
+                if (!ctx) return;
+                const scale = window.devicePixelRatio || 1;
+                canvas.width = Math.round(width * scale);
+                canvas.height = Math.round(height * scale);
+                ctx.setTransform(scale, 0, 0, scale, 0, 0);
+                if (!months.length) return;
+
+                const totals = months.map(item => {
+                    const count = Number(item.completedOrders);
+                    return Number.isFinite(count) ? Math.max(0, count) : 0;
+                });
+                const peak = Math.max(...totals);
+                const target = Math.max(1, peak / 4);
+                const magnitude = 10 ** Math.floor(Math.log10(target));
+                const tick = [1, 2, 5, 10].map(factor => factor * magnitude).find(value => value >= target);
+                const limit = Math.max(tick, Math.ceil(peak / tick) * tick);
+                const number = new Intl.NumberFormat('vi-VN');
+                ctx.font = '500 11px "Plus Jakarta Sans", system-ui, sans-serif';
+
+                const left = Math.ceil(ctx.measureText(number.format(limit)).width) + 12;
+                const right = width - 10;
+                const top = 12;
+                const bottom = height - 24;
+                const plotWidth = right - left;
+                if (plotWidth <= 0 || bottom <= top) return;
+
+                const last = months.length - 1;
+                const x = index => left + plotWidth * (last ? index / last : 0.5);
+                const y = count => bottom - count / limit * (bottom - top);
+
+                ctx.lineWidth = 1;
+                ctx.strokeStyle = '#e2e8f0';
+                ctx.fillStyle = '#475569';
+                ctx.textAlign = 'right';
+                ctx.textBaseline = 'middle';
+                for (let amount = 0; amount <= limit; amount += tick) {
+                    const row = y(amount);
+                    ctx.beginPath();
+                    ctx.moveTo(left, row);
+                    ctx.lineTo(right, row);
+                    ctx.stroke();
+                    ctx.fillText(number.format(amount), left - 7, row);
+                }
+
+                const points = totals.map((count, index) => [x(index), y(count)]);
+                ctx.beginPath();
+                ctx.moveTo(points[0][0], bottom);
+                points.forEach(point => ctx.lineTo(...point));
+                ctx.lineTo(points[last][0], bottom);
+                ctx.closePath();
+                ctx.fillStyle = 'rgba(13, 148, 136, .14)';
+                ctx.fill();
+
+                ctx.beginPath();
+                ctx.moveTo(...points[0]);
+                points.slice(1).forEach(point => ctx.lineTo(...point));
+                ctx.strokeStyle = ctx.fillStyle = '#0f766e';
+                ctx.lineWidth = 2.5;
+                ctx.lineJoin = 'round';
+                ctx.stroke();
+                for (const [px, py] of points) {
+                    ctx.beginPath();
+                    ctx.arc(px, py, 3, 0, 2 * Math.PI);
+                    ctx.fill();
+                }
+
+                const labelStep = Math.max(1, Math.ceil(48 * last / plotWidth));
+                const labels = 1 + Math.floor(last / labelStep);
+                ctx.textBaseline = 'top';
+                ctx.fillStyle = '#475569';
+                for (let label = 0; label < labels; label++) {
+                    const index = labels > 1 ? Math.round(label * last / (labels - 1)) : Math.round(last / 2);
+                    const [year, month] = months[index].month.split('-');
+                    ctx.textAlign = last === 0 ? 'center' : index === 0 ? 'left' : index === last ? 'right' : 'center';
+                    ctx.fillText(month + '/' + year.slice(-2), x(index), bottom + 8);
+                }
+            }
+
+            function monthIndex(value) {
+                const month = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(value);
+                return month ? Number(month[1]) * 12 + Number(month[2]) : NaN;
+            }
+
+            function showStatus(message, variant = 'light') {
+                status.textContent = message;
+                status.className = 'alert alert-' + variant;
+                status.hidden = !message;
+            }
+
+            function renderRows(id, rows, numericFrom, width, emptyMessage) {
+                const body = el(id);
+                body.replaceChildren();
+                for (const values of rows) {
+                    const row = body.insertRow();
+                    values.forEach((value, index) => {
+                        const cell = row.insertCell();
+                        if (index >= numericFrom) cell.className = 'report-number';
+                        cell.textContent = value;
+                    });
+                }
+                if (!rows.length) {
+                    const cell = body.insertRow().insertCell();
+                    cell.colSpan = width;
+                    cell.className = 'text-secondary py-3';
+                    cell.textContent = emptyMessage;
+                }
+            }
+
+            function renderBars(months) {
+                const bars = el('reportBars');
+                bars.replaceChildren();
+                const max = Math.max(1, ...months.map(item => Number(item.revenue)));
+                for (const item of months) {
+                    const row = document.createElement('li');
+                    const label = document.createElement('span');
+                    const plot = document.createElement('div');
+                    const bar = document.createElement('div');
+                    const value = document.createElement('span');
+                    const month = monthLabel(item.month);
+                    row.title = month + ' · ' + currency.format(item.revenue);
+                    row.setAttribute('aria-label', row.title);
+                    label.textContent = month.slice(0, 3) + month.slice(-2);
+                    label.className = 'text-secondary';
+                    value.className = 'fw-bold text-danger';
+                    value.textContent = compact.format(item.revenue);
+                    plot.className = 'report-plot';
+                    plot.setAttribute('aria-hidden', 'true');
+                    bar.className = 'report-bar';
+                    bar.style.height = Math.max(0, Number(item.revenue) / max * 100) + '%';
+                    plot.append(bar);
+                    row.append(value, plot, label);
+                    bars.append(row);
+                }
+            }
+
+            function renderLeaders(products) {
+                const list = el('reportLeaders');
+                const top = products.slice(0, 5);
+                el('reportLeadersEmpty').hidden = top.length > 0;
+                list.replaceChildren();
+                const max = Math.max(1, ...top.map(item => Number(item.quantity)));
+                for (const item of top) {
+                    const row = document.createElement('li');
+                    const label = document.createElement('div');
+                    const name = document.createElement('span');
+                    const quantity = document.createElement('strong');
+                    const track = document.createElement('div');
+                    const bar = document.createElement('div');
+                    label.className = 'd-flex justify-content-between gap-2 small';
+                    name.className = 'text-truncate';
+                    name.textContent = item.productName;
+                    name.title = item.productName;
+                    quantity.className = 'text-nowrap';
+                    quantity.textContent = number.format(item.quantity);
+                    track.className = 'report-leader-track';
+                    track.setAttribute('aria-hidden', 'true');
+                    bar.className = 'report-leader-bar';
+                    bar.style.width = Number(item.quantity) / max * 100 + '%';
+                    label.append(name, quantity);
+                    track.append(bar);
+                    row.append(label, track);
+                    list.append(row);
+                }
+            }
+
+            function render(data) {
+                const { summary, monthly, topProducts, vipCustomers } = data;
+                el('reportPeriod').textContent = 'Kỳ báo cáo ' + monthLabel(data.from) + ' – ' + monthLabel(data.to);
+                el('reportRevenue').textContent = currency.format(summary.totalRevenue);
+                el('reportOrders').textContent = number.format(summary.completedOrders);
+                el('reportAverage').textContent = currency.format(summary.averageOrderValue);
+                el('reportCustomers').textContent = number.format(summary.activeCustomers);
+
+                const change = summary.revenueChangePercent;
+                const sign = change > 0 ? '+' : '';
+                const comparison = change == null ? '' : ' (' + sign + number.format(change) + '%)';
+                const revenueChange = el('reportRevenueChange');
+                revenueChange.textContent = 'Kỳ trước ' + currency.format(summary.previousRevenue) + comparison;
+                revenueChange.className = 'small mt-1 ' + (change > 0 ? 'report-change-positive'
+                    : change < 0 ? 'report-change-negative' : 'text-secondary');
+
+                renderBars(monthly);
+                renderLeaders(topProducts);
+                renderRows('reportMonths', monthly.map(item => [
+                    monthLabel(item.month), currency.format(item.revenue), number.format(item.completedOrders)
+                ]), 1, 3, 'Chưa có số liệu trong kỳ.');
+                renderRows('reportProducts', topProducts.map((item, index) => [
+                    index + 1, item.productCode ? item.productCode + ' · ' + item.productName : item.productName,
+                    number.format(item.quantity), currency.format(item.grossSales)
+                ]), 2, 4, 'Chưa có sản phẩm bán trong kỳ.');
+                renderRows('reportVip', vipCustomers.map((item, index) => [
+                    index + 1, item.fullName || ('Khách hàng #' + item.userId),
+                    number.format(item.completedOrders), currency.format(item.totalSpent)
+                ]), 2, 4, 'Chưa có khách hàng đủ dữ liệu trong kỳ.');
+
+                visibleMonths = monthly;
+                results.hidden = false;
+                redrawOrders();
+                showStatus(summary.completedOrders === 0 ? 'Chưa có đơn hoàn thành trong kỳ.' : '');
+            }
+
+            async function loadReport(start, end) {
+                const query = start && end ? '?' + new URLSearchParams({ from: start, to: end }) : '';
+                if (pending?.query === query) return;
+                pending?.controller.abort();
+                const controller = new AbortController();
+                pending = { query, controller };
+                results.hidden = true;
+                dashboard.setAttribute('aria-busy', 'true');
+                showStatus('Đang tải báo cáo…');
+
+                try {
+                    const response = await fetch('/api/admin/dashboard/report' + query, { signal: controller.signal });
+                    if (!response.ok) {
+                        const data = await response.json().catch(() => ({}));
+                        const fallback = response.status === 400
+                            ? 'Chọn khoảng thời gian hợp lệ, tối đa 12 tháng và không vượt quá tháng hiện tại.'
+                            : 'Không thể tải báo cáo. Vui lòng thử lại.';
+                        throw new Error(data?.detail || data?.message || fallback);
+                    }
+                    const data = await response.json();
+                    if (controller.signal.aborted) return;
+                    if (from.value === start && to.value === end) {
+                        from.value = data.from;
+                        to.value = data.to;
+                    }
+                    render(data);
+                } catch (error) {
+                    if (!controller.signal.aborted) {
+                        const message = error instanceof TypeError || error instanceof SyntaxError
+                            ? 'Không thể tải báo cáo. Vui lòng thử lại.'
+                            : error.message;
+                        showStatus(message, 'danger');
+                    }
+                } finally {
+                    if (pending?.controller === controller) {
+                        pending = undefined;
+                        dashboard.removeAttribute('aria-busy');
+                    }
+                }
+            }
+
+            window.loadDashboardReport = () => {
+                started = true;
+                return loadReport(...applied);
+            };
+
+            form.addEventListener('submit', event => {
+                event.preventDefault();
+                const months = monthIndex(to.value) - monthIndex(from.value) + 1;
+                if (months < 1 || months > 12 || !Number.isFinite(months)) {
+                    showStatus('Chọn khoảng thời gian hợp lệ, tối đa 12 tháng.', 'warning');
+                    return;
+                }
+                applied = [from.value, to.value];
+                window.loadDashboardReport();
+            });
+
+            el('reportDefault').addEventListener('click', () => {
+                form.reset();
+                applied = ['', ''];
+                window.loadDashboardReport();
+            });
+
+            document.addEventListener('DOMContentLoaded', () => {
+                if (!started && localStorage.getItem('role') === 'ADMIN') window.loadDashboardReport();
+            }, { once: true });
+        })();
+    </script>
+</div>
+</body>
+</html>
